@@ -1,0 +1,1527 @@
+{
+  "url": "https://v1-33.docs.kubernetes.io/docs/concepts/services-networking/service/",
+  "title": "Service",
+  "sections": [
+    {
+      "heading": "Service",
+      "level": 1,
+      "anchor": "",
+      "path": [
+        "Service"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Expose an application running in your cluster behind a single outward-facing endpoint, even when the workload is split across multiple backends.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "In Kubernetes, a Service is a method for exposing a network application that is running as one or more\nPods in your cluster.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "A key aim of Services in Kubernetes is that you don't need to modify your existing\napplication to use an unfamiliar service discovery mechanism.\nYou can run code in Pods, whether this is a code designed for a cloud-native world, or\nan older app you've containerized. You use a Service to make that set of Pods available\non the network so that clients can interact with it.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If you use a Deployment to run your app,\nthat Deployment can create and destroy Pods dynamically. From one moment to the next,\nyou don't know how many of those Pods are working and healthy; you might not even know\nwhat those healthy Pods are named.\nKubernetes Pods are created and destroyed\nto match the desired state of your cluster. Pods are ephemeral resources (you should not\nexpect that an individual Pod is reliable and durable).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Each Pod gets its own IP address (Kubernetes expects network plugins to ensure this).\nFor a given Deployment in your cluster, the set of Pods running in one moment in\ntime could be different from the set of Pods running that application a moment later.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "This leads to a problem: if some set of Pods (call them \"backends\") provides\nfunctionality to other Pods (call them \"frontends\") inside your cluster,\nhow do the frontends find out and keep track of which IP address to connect\nto, so that the frontend can use the backend part of the workload?",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Enter Services.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Services in Kubernetes",
+      "level": 2,
+      "anchor": "services-in-kubernetes",
+      "path": [
+        "Service",
+        "Services in Kubernetes"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The Service API, part of Kubernetes, is an abstraction to help you expose groups of\nPods over a network. Each Service object defines a logical set of endpoints (usually\nthese endpoints are Pods) along with a policy about how to make those pods accessible.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example, consider a stateless image-processing backend which is running with\n3 replicas. Those replicas are fungible—frontends do not care which backend\nthey use. While the actual Pods that compose the backend set may change, the\nfrontend clients should not need to be aware of that, nor should they need to keep\ntrack of the set of backends themselves.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The Service abstraction enables this decoupling.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The set of Pods targeted by a Service is usually determined\nby a selector that you\ndefine.\nTo learn about other ways to define Service endpoints,\nsee Services without selectors.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If your workload speaks HTTP, you might choose to use an\nIngress to control how web traffic\nreaches that workload.\nIngress is not a Service type, but it acts as the entry point for your\ncluster. An Ingress lets you consolidate your routing rules into a single resource, so\nthat you can expose multiple components of your workload, running separately in your\ncluster, behind a single listener.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The Gateway API for Kubernetes\nprovides extra capabilities beyond Ingress and Service. You can add Gateway to your cluster -\nit is a family of extension APIs, implemented using\nCustomResourceDefinitions -\nand then use these to configure access to network services that are running in your cluster.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Cloud-native service discovery",
+      "level": 3,
+      "anchor": "cloud-native-service-discovery",
+      "path": [
+        "Service",
+        "Services in Kubernetes",
+        "Cloud-native service discovery"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "If you're able to use Kubernetes APIs for service discovery in your application,\nyou can query the API server\nfor matching EndpointSlices. Kubernetes updates the EndpointSlices for a Service\nwhenever the set of Pods in a Service changes.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For non-native applications, Kubernetes offers ways to place a network port or load\nbalancer in between your application and the backend Pods.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Either way, your workload can use these service discovery\nmechanisms to find the target it wants to connect to.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Defining a Service",
+      "level": 2,
+      "anchor": "defining-a-service",
+      "path": [
+        "Service",
+        "Defining a Service"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "A Service is an object\n(the same way that a Pod or a ConfigMap is an object). You can create,\nview or modify Service definitions using the Kubernetes API. Usually\nyou use a tool such as `kubectl` to make those API calls for you.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example, suppose you have a set of Pods that each listen on TCP port 9376\nand are labelled as `app.kubernetes.io/name=MyApp`. You can define a Service to\npublish that TCP listener:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\nspec:\n  selector:\n    app.kubernetes.io/name: MyApp\n  ports:\n    - protocol: TCP\n      port: 80\n      targetPort: 9376",
+          "language": "yaml",
+          "caption": "service/simple-service.yaml"
+        },
+        {
+          "type": "text",
+          "text": "Applying this manifest creates a new Service named \"my-service\" with the default\nClusterIP service type. The Service\ntargets TCP port 9376 on any Pod with the `app.kubernetes.io/name: MyApp` label.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Kubernetes assigns this Service an IP address (the cluster IP),\nthat is used by the virtual IP address mechanism. For more details on that mechanism,\nread Virtual IPs and Service Proxies.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The controller for that Service continuously scans for Pods that\nmatch its selector, and then makes any necessary updates to the set of\nEndpointSlices for the Service.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The name of a Service object must be a valid\nRFC 1035 label name.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: A Service can map any incoming `port` to a `targetPort`. By default and\nfor convenience, the `targetPort` is set to the same value as the `port`\nfield.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Port definitions",
+      "level": 3,
+      "anchor": "field-spec-ports",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "Port definitions"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Port definitions in Pods have names, and you can reference these names in the\n`targetPort` attribute of a Service. For example, we can bind the `targetPort`\nof the Service to the Pod port in the following way:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: nginx\n  labels:\n    app.kubernetes.io/name: proxy\nspec:\n  containers:\n  - name: nginx\n    image: nginx:stable\n    ports:\n      - containerPort: 80\n        name: http-web-svc\n\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: nginx-service\nspec:\n  selector:\n    app.kubernetes.io/name: proxy\n  ports:\n  - name: name-of-service-port\n    protocol: TCP\n    port: 80\n    targetPort: http-web-svc",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "This works even if there is a mixture of Pods in the Service using a single\nconfigured name, with the same network protocol available via different\nport numbers. This offers a lot of flexibility for deploying and evolving\nyour Services. For example, you can change the port numbers that Pods expose\nin the next version of your backend software, without breaking clients.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The default protocol for Services is\nTCP; you can also\nuse any other supported protocol.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Because many Services need to expose more than one port, Kubernetes supports\nmultiple port definitions for a single Service.\nEach port definition can have the same `protocol`, or a different one.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Services without selectors",
+      "level": 3,
+      "anchor": "services-without-selectors",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "Services without selectors"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Services most commonly abstract access to Kubernetes Pods thanks to the selector,\nbut when used with a corresponding set of\nEndpointSlices\nobjects and without a selector, the Service can abstract other kinds of backends,\nincluding ones that run outside the cluster.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- You want to have an external database cluster in production, but in your test environment you use your own databases.\n- You want to point your Service to a Service in a different Namespace or on another cluster.\n- You are migrating a workload to Kubernetes. While evaluating the approach, you run only a portion of your backends in Kubernetes.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "In any of these scenarios you can define a Service without specifying a\nselector to match Pods. For example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\nspec:\n  ports:\n    - name: http\n      protocol: TCP\n      port: 80\n      targetPort: 9376",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Because this Service has no selector, the corresponding EndpointSlice\nobjects are not created automatically. You can map the Service\nto the network address and port where it's running, by adding an EndpointSlice\nobject manually. For example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: discovery.k8s.io/v1\nkind: EndpointSlice\nmetadata:\n  name: my-service-1 # by convention, use the name of the Service\n                     # as a prefix for the name of the EndpointSlice\n  labels:\n    # You should set the \"kubernetes.io/service-name\" label.\n    # Set its value to match the name of the Service\n    kubernetes.io/service-name: my-service\naddressType: IPv4\nports:\n  - name: http # should match with the name of the service port defined above\n    appProtocol: http\n    protocol: TCP\n    port: 9376\nendpoints:\n  - addresses:\n      - \"10.4.5.6\"\n  - addresses:\n      - \"10.1.2.3\"",
+          "language": "yaml",
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Custom EndpointSlices",
+      "level": 4,
+      "anchor": "custom-endpointslices",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "Services without selectors",
+        "Custom EndpointSlices"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "When you create an EndpointSlice object for a Service, you can\nuse any name for the EndpointSlice. Each EndpointSlice in a namespace must have a\nunique name. You link an EndpointSlice to a Service by setting the\n`kubernetes.io/service-name` label\non that EndpointSlice.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: The endpoint IPs must not be: loopback (127.0.0.0/8 for IPv4, ::1/128 for IPv6), or\nlink-local (169.254.0.0/16 and 224.0.0.0/24 for IPv4, fe80::/64 for IPv6).\nThe endpoint IP addresses cannot be the cluster IPs of other Kubernetes Services,\nbecause kube-proxy doesn't support virtual IPs\nas a destination.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For an EndpointSlice that you create yourself, or in your own code,\nyou should also pick a value to use for the label\n`endpointslice.kubernetes.io/managed-by`.\nIf you create your own controller code to manage EndpointSlices, consider using a\nvalue similar to `\"my-domain.example/name-of-controller\"`. If you are using a third\nparty tool, use the name of the tool in all-lowercase and change spaces and other\npunctuation to dashes (`-`).\nIf people are directly using a tool such as `kubectl` to manage EndpointSlices,\nuse a name that describes this manual management, such as `\"staff\"` or\n`\"cluster-admins\"`. You should\navoid using the reserved value `\"controller\"`, which identifies EndpointSlices\nmanaged by Kubernetes' own control plane.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Accessing a Service without a selector",
+      "level": 4,
+      "anchor": "service-no-selector-access",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "Services without selectors",
+        "Accessing a Service without a selector"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Accessing a Service without a selector works the same as if it had a selector.\nIn the example for a Service without a selector,\ntraffic is routed to one of the two endpoints defined in\nthe EndpointSlice manifest: a TCP connection to 10.1.2.3 or 10.4.5.6, on port 9376.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: The Kubernetes API server does not allow proxying to endpoints that are not mapped to\npods. Actions such as `kubectl port-forward service/<service-name> forwardedPort:servicePort` where the service has no\nselector will fail due to this constraint. This prevents the Kubernetes API server\nfrom being used as a proxy to endpoints the caller may not be authorized to access.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "An `ExternalName` Service is a special case of Service that does not have\nselectors and uses DNS names instead. For more information, see the\nExternalName section.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "EndpointSlices",
+      "level": 3,
+      "anchor": "endpointslices",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "EndpointSlices"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.21 [stable]`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "EndpointSlices are objects that\nrepresent a subset (a slice) of the backing network endpoints for a Service.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Your Kubernetes cluster tracks how many endpoints each EndpointSlice represents.\nIf there are so many endpoints for a Service that a threshold is reached, then\nKubernetes adds another empty EndpointSlice and stores new endpoint information\nthere.\nBy default, Kubernetes makes a new EndpointSlice once the existing EndpointSlices\nall contain at least 100 endpoints. Kubernetes does not make the new EndpointSlice\nuntil an extra endpoint needs to be added.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "See EndpointSlices for more\ninformation about this API.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Endpoints (deprecated)",
+      "level": 3,
+      "anchor": "endpoints",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "Endpoints (deprecated)"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.33 [deprecated]`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The EndpointSlice API is the evolution of the older\nEndpoints\nAPI. The deprecated Endpoints API has several problems relative to\nEndpointSlice:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- It does not support dual-stack clusters.\n- It does not contain information needed to support newer features, such as trafficDistribution.\n- It will truncate the list of endpoints if it is too long to fit in a single object.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Because of this, it is recommended that all clients use the\nEndpointSlice API rather than Endpoints.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Over-capacity endpoints",
+      "level": 4,
+      "anchor": "over-capacity-endpoints",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "Endpoints (deprecated)",
+        "Over-capacity endpoints"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Kubernetes limits the number of endpoints that can fit in a single Endpoints\nobject. When there are over 1000 backing endpoints for a Service, Kubernetes\ntruncates the data in the Endpoints object. Because a Service can be linked\nwith more than one EndpointSlice, the 1000 backing endpoint limit only\naffects the legacy Endpoints API.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "In that case, Kubernetes selects at most 1000 possible backend endpoints to store\ninto the Endpoints object, and sets an\nannotation on the Endpoints:\n`endpoints.kubernetes.io/over-capacity: truncated`.\nThe control plane also removes that annotation if the number of backend Pods drops below 1000.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Traffic is still sent to backends, but any load balancing mechanism that relies on the\nlegacy Endpoints API only sends traffic to at most 1000 of the available backing endpoints.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The same API limit means that you cannot manually update an Endpoints to have more than 1000 endpoints.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Application protocol",
+      "level": 3,
+      "anchor": "application-protocol",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "Application protocol"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.20 [stable]`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The `appProtocol` field provides a way to specify an application protocol for\neach Service port. This is used as a hint for implementations to offer\nricher behavior for protocols that they understand.\nThe value of this field is mirrored by the corresponding\nEndpoints and EndpointSlice objects.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "This field follows standard Kubernetes label syntax. Valid values are one of:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- IANA standard service names.\n- Implementation-defined prefixed names such as `mycompany.com/my-custom-protocol`.\n- Kubernetes-defined prefixed names:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "table",
+          "text": "| Protocol | Description |\n| --- | --- |\n| `kubernetes.io/h2c` | HTTP/2 over cleartext as described in RFC 7540 |\n| `kubernetes.io/ws` | WebSocket over cleartext as described in RFC 6455 |\n| `kubernetes.io/wss` | WebSocket over TLS as described in RFC 6455 |",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Multi-port Services",
+      "level": 3,
+      "anchor": "multi-port-services",
+      "path": [
+        "Service",
+        "Defining a Service",
+        "Multi-port Services"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "For some Services, you need to expose more than one port.\nKubernetes lets you configure multiple port definitions on a Service object.\nWhen using multiple ports for a Service, you must give all of your ports names\nso that these are unambiguous.\nFor example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\nspec:\n  selector:\n    app.kubernetes.io/name: MyApp\n  ports:\n    - name: http\n      protocol: TCP\n      port: 80\n      targetPort: 9376\n    - name: https\n      protocol: TCP\n      port: 443\n      targetPort: 9377",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: As with Kubernetes names in general, names for ports\nmust only contain lowercase alphanumeric characters and `-`. Port names must\nalso start and end with an alphanumeric character.\nFor example, the names `123-abc` and `web` are valid, but `123_abc` and `-web` are not.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Service type",
+      "level": 2,
+      "anchor": "publishing-services-service-types",
+      "path": [
+        "Service",
+        "Service type"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "For some parts of your application (for example, frontends) you may want to expose a\nService onto an external IP address, one that's accessible from outside of your\ncluster.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Kubernetes Service types allow you to specify what kind of Service you want.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The available `type` values and their behaviors are:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "**`ClusterIP`**\n: Exposes the Service on a cluster-internal IP. Choosing this value\nmakes the Service only reachable from within the cluster. This is the\ndefault that is used if you don't explicitly specify a `type` for a Service.\nYou can expose the Service to the public internet using an\nIngress or a\nGateway.\n**`NodePort`**\n: Exposes the Service on each Node's IP at a static port (the `NodePort`).\nTo make the node port available, Kubernetes sets up a cluster IP address,\nthe same as if you had requested a Service of `type: ClusterIP`.\n**`LoadBalancer`**\n: Exposes the Service externally using an external load balancer. Kubernetes\ndoes not directly offer a load balancing component; you must provide one, or\nyou can integrate your Kubernetes cluster with a cloud provider.\n**`ExternalName`**\n: Maps the Service to the contents of the `externalName` field (for example,\nto the hostname `api.foo.bar.example`). The mapping configures your cluster's\nDNS server to return a `CNAME` record with that external hostname value.\nNo proxying of any kind is set up.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The `type` field in the Service API is designed as nested functionality - each level\nadds to the previous. However there is an exception to this nested design. You can\ndefine a `LoadBalancer` Service by\ndisabling the load balancer `NodePort` allocation.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "type: ClusterIP",
+      "level": 3,
+      "anchor": "type-clusterip",
+      "path": [
+        "Service",
+        "Service type",
+        "type: ClusterIP"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "This default Service type assigns an IP address from a pool of IP addresses that\nyour cluster has reserved for that purpose.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Several of the other types for Service build on the `ClusterIP` type as a\nfoundation.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If you define a Service that has the `.spec.clusterIP` set to `\"None\"` then\nKubernetes does not assign an IP address. See headless Services\nfor more information.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Choosing your own IP address",
+      "level": 4,
+      "anchor": "choosing-your-own-ip-address",
+      "path": [
+        "Service",
+        "Service type",
+        "type: ClusterIP",
+        "Choosing your own IP address"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You can specify your own cluster IP address as part of a `Service` creation\nrequest. To do this, set the `.spec.clusterIP` field. For example, if you\nalready have an existing DNS entry that you wish to reuse, or legacy systems\nthat are configured for a specific IP address and difficult to re-configure.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The IP address that you choose must be a valid IPv4 or IPv6 address from within the\n`service-cluster-ip-range` CIDR range that is configured for the API server.\nIf you try to create a Service with an invalid `clusterIP` address value, the API\nserver will return a 422 HTTP status code to indicate that there's a problem.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Read avoiding collisions\nto learn how Kubernetes helps reduce the risk and impact of two different Services\nboth trying to use the same IP address.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "type: NodePort",
+      "level": 3,
+      "anchor": "type-nodeport",
+      "path": [
+        "Service",
+        "Service type",
+        "type: NodePort"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "If you set the `type` field to `NodePort`, the Kubernetes control plane\nallocates a port from a range specified by `--service-node-port-range` flag (default: 30000-32767).\nEach node proxies that port (the same port number on every Node) into your Service.\nYour Service reports the allocated port in its `.spec.ports[*].nodePort` field.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Using a NodePort gives you the freedom to set up your own load balancing solution,\nto configure environments that are not fully supported by Kubernetes, or even\nto expose one or more nodes' IP addresses directly.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For a node port Service, Kubernetes additionally allocates a port (TCP, UDP or\nSCTP to match the protocol of the Service). Every node in the cluster configures\nitself to listen on that assigned port and to forward traffic to one of the ready\nendpoints associated with that Service. You'll be able to contact the `type: NodePort`\nService, from outside the cluster, by connecting to any node using the appropriate\nprotocol (for example: TCP), and the appropriate port (as assigned to that Service).",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Choosing your own port",
+      "level": 4,
+      "anchor": "nodeport-custom-port",
+      "path": [
+        "Service",
+        "Service type",
+        "type: NodePort",
+        "Choosing your own port"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "If you want a specific port number, you can specify a value in the `nodePort`\nfield. The control plane will either allocate you that port or report that\nthe API transaction failed.\nThis means that you need to take care of possible port collisions yourself.\nYou also have to use a valid port number, one that's inside the range configured\nfor NodePort use.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Here is an example manifest for a Service of `type: NodePort` that specifies\na NodePort value (30007, in this example):",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\nspec:\n  type: NodePort\n  selector:\n    app.kubernetes.io/name: MyApp\n  ports:\n    - port: 80\n      # By default and for convenience, the `targetPort` is set to\n      # the same value as the `port` field.\n      targetPort: 80\n      # Optional field\n      # By default and for convenience, the Kubernetes control plane\n      # will allocate a port from a range (default: 30000-32767)\n      nodePort: 30007",
+          "language": "yaml",
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Reserve Nodeport ranges to avoid collisions",
+      "level": 4,
+      "anchor": "avoid-nodeport-collisions",
+      "path": [
+        "Service",
+        "Service type",
+        "type: NodePort",
+        "Reserve Nodeport ranges to avoid collisions"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The policy for assigning ports to NodePort services applies to both the auto-assignment and\nthe manual assignment scenarios. When a user wants to create a NodePort service that\nuses a specific port, the target port may conflict with another port that has already been assigned.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "To avoid this problem, the port range for NodePort services is divided into two bands.\nDynamic port assignment uses the upper band by default, and it may use the lower band once the\nupper band has been exhausted. Users can then allocate from the lower band with a lower risk of port collision.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Custom IP address configuration for type: NodePort Services",
+      "level": 4,
+      "anchor": "service-nodeport-custom-listen-address",
+      "path": [
+        "Service",
+        "Service type",
+        "type: NodePort",
+        "Custom IP address configuration for type: NodePort Services"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You can set up nodes in your cluster to use a particular IP address for serving node port\nservices. You might want to do this if each node is connected to multiple networks (for example:\none network for application traffic, and another network for traffic between nodes and the\ncontrol plane).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If you want to specify particular IP address(es) to proxy the port, you can set the\n`--nodeport-addresses` flag for kube-proxy or the equivalent `nodePortAddresses`\nfield of the kube-proxy configuration file\nto particular IP block(s).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "This flag takes a comma-delimited list of IP blocks (e.g. `10.0.0.0/8`, `192.0.2.0/25`)\nto specify IP address ranges that kube-proxy should consider as local to this node.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example, if you start kube-proxy with the `--nodeport-addresses=127.0.0.0/8` flag,\nkube-proxy only selects the loopback interface for NodePort Services.\nThe default for `--nodeport-addresses` is an empty list.\nThis means that kube-proxy should consider all available network interfaces for NodePort.\n(That's also compatible with earlier Kubernetes releases.)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: This Service is visible as `<NodeIP>:spec.ports[*].nodePort` and `.spec.clusterIP:spec.ports[*].port`.\nIf the `--nodeport-addresses` flag for kube-proxy or the equivalent field\nin the kube-proxy configuration file is set, `<NodeIP>` would be a filtered\nnode IP address (or possibly IP addresses).",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "type: LoadBalancer",
+      "level": 3,
+      "anchor": "loadbalancer",
+      "path": [
+        "Service",
+        "Service type",
+        "type: LoadBalancer"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "On cloud providers which support external load balancers, setting the `type`\nfield to `LoadBalancer` provisions a load balancer for your Service.\nThe actual creation of the load balancer happens asynchronously, and\ninformation about the provisioned balancer is published in the Service's\n`.status.loadBalancer` field.\nFor example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\nspec:\n  selector:\n    app.kubernetes.io/name: MyApp\n  ports:\n    - protocol: TCP\n      port: 80\n      targetPort: 9376\n  clusterIP: 10.0.171.239\n  type: LoadBalancer\nstatus:\n  loadBalancer:\n    ingress:\n    - ip: 192.0.2.127",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Traffic from the external load balancer is directed at the backend Pods. The cloud\nprovider decides how it is load balanced.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "To implement a Service of `type: LoadBalancer`, Kubernetes typically starts off\nby making the changes that are equivalent to you requesting a Service of\n`type: NodePort`. The cloud-controller-manager component then configures the external\nload balancer to forward traffic to that assigned node port.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "You can configure a load balanced Service to\nomit assigning a node port, provided that the\ncloud provider implementation supports this.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Some cloud providers allow you to specify the `loadBalancerIP`. In those cases, the load-balancer is created\nwith the user-specified `loadBalancerIP`. If the `loadBalancerIP` field is not specified,\nthe load balancer is set up with an ephemeral IP address. If you specify a `loadBalancerIP`\nbut your cloud provider does not support the feature, the `loadbalancerIP` field that you\nset is ignored.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: The`.spec.loadBalancerIP` field for a Service was deprecated in Kubernetes v1.24.\nThis field was under-specified and its meaning varies across implementations.\nIt also cannot support dual-stack networking. This field may be removed in a future API version.\nIf you're integrating with a provider that supports specifying the load balancer IP address(es)\nfor a Service via a (provider specific) annotation, you should switch to doing that.\nIf you are writing code for a load balancer integration with Kubernetes, avoid using this field.\nYou can integrate with Gateway rather than Service, or you\ncan define your own (provider specific) annotations on the Service that specify the equivalent detail.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Node liveness impact on load balancer traffic",
+      "level": 4,
+      "anchor": "node-liveness-impact-on-load-balancer-traffic",
+      "path": [
+        "Service",
+        "Service type",
+        "type: LoadBalancer",
+        "Node liveness impact on load balancer traffic"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Load balancer health checks are critical to modern applications. They are used to\ndetermine which server (virtual machine, or IP address) the load balancer should\ndispatch traffic to. The Kubernetes APIs do not define how health checks have to be\nimplemented for Kubernetes managed load balancers, instead it's the cloud providers\n(and the people implementing integration code) who decide on the behavior. Load\nbalancer health checks are extensively used within the context of supporting the\n`externalTrafficPolicy` field for Services.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Load balancers with mixed protocol types",
+      "level": 4,
+      "anchor": "load-balancers-with-mixed-protocol-types",
+      "path": [
+        "Service",
+        "Service type",
+        "type: LoadBalancer",
+        "Load balancers with mixed protocol types"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.26 [stable]` (enabled by default: true)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "By default, for LoadBalancer type of Services, when there is more than one port defined, all\nports must have the same protocol, and the protocol must be one which is supported\nby the cloud provider.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The feature gate `MixedProtocolLBService` (enabled by default for the kube-apiserver as of v1.24) allows the use of\ndifferent protocols for LoadBalancer type of Services, when there is more than one port defined.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: The set of protocols that can be used for load balanced Services is defined by your\ncloud provider; they may impose restrictions beyond what the Kubernetes API enforces.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Disabling load balancer NodePort allocation",
+      "level": 4,
+      "anchor": "load-balancer-nodeport-allocation",
+      "path": [
+        "Service",
+        "Service type",
+        "type: LoadBalancer",
+        "Disabling load balancer NodePort allocation"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.24 [stable]`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "You can optionally disable node port allocation for a Service of `type: LoadBalancer`, by setting\nthe field `spec.allocateLoadBalancerNodePorts` to `false`. This should only be used for load balancer implementations\nthat route traffic directly to pods as opposed to using node ports. By default, `spec.allocateLoadBalancerNodePorts`\nis `true` and type LoadBalancer Services will continue to allocate node ports. If `spec.allocateLoadBalancerNodePorts`\nis set to `false` on an existing Service with allocated node ports, those node ports will not be de-allocated automatically.\nYou must explicitly remove the `nodePorts` entry in every Service port to de-allocate those node ports.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Specifying class of load balancer implementation",
+      "level": 4,
+      "anchor": "load-balancer-class",
+      "path": [
+        "Service",
+        "Service type",
+        "type: LoadBalancer",
+        "Specifying class of load balancer implementation"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.24 [stable]`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For a Service with `type` set to `LoadBalancer`, the `.spec.loadBalancerClass` field\nenables you to use a load balancer implementation other than the cloud provider default.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "By default, `.spec.loadBalancerClass` is not set and a `LoadBalancer`\ntype of Service uses the cloud provider's default load balancer implementation if the\ncluster is configured with a cloud provider using the `--cloud-provider` component\nflag.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If you specify `.spec.loadBalancerClass`, it is assumed that a load balancer\nimplementation that matches the specified class is watching for Services.\nAny default load balancer implementation (for example, the one provided by\nthe cloud provider) will ignore Services that have this field set.\n`spec.loadBalancerClass` can be set on a Service of type `LoadBalancer` only.\nOnce set, it cannot be changed.\nThe value of `spec.loadBalancerClass` must be a label-style identifier,\nwith an optional prefix such as \"`internal-vip`\" or \"`example.com/internal-vip`\".\nUnprefixed names are reserved for end-users.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Load balancer IP address mode",
+      "level": 4,
+      "anchor": "load-balancer-ip-mode",
+      "path": [
+        "Service",
+        "Service type",
+        "type: LoadBalancer",
+        "Load balancer IP address mode"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.32 [stable]` (enabled by default: true)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For a Service of `type: LoadBalancer`, a controller can set `.status.loadBalancer.ingress.ipMode`.\nThe `.status.loadBalancer.ingress.ipMode` specifies how the load-balancer IP behaves.\nIt may be specified only when the `.status.loadBalancer.ingress.ip` field is also specified.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "There are two possible values for `.status.loadBalancer.ingress.ipMode`: \"VIP\" and \"Proxy\".\nThe default value is \"VIP\" meaning that traffic is delivered to the node\nwith the destination set to the load-balancer's IP and port.\nThere are two cases when setting this to \"Proxy\", depending on how the load-balancer\nfrom the cloud provider delivers the traffics:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- If the traffic is delivered to the node then DNATed to the pod, the destination would be set to the node's IP and node port;\n- If the traffic is delivered directly to the pod, the destination would be set to the pod's IP and port.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Service implementations may use this information to adjust traffic routing.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Internal load balancer",
+      "level": 4,
+      "anchor": "internal-load-balancer",
+      "path": [
+        "Service",
+        "Service type",
+        "type: LoadBalancer",
+        "Internal load balancer"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "In a mixed environment it is sometimes necessary to route traffic from Services inside the same\n(virtual) network address block.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "In a split-horizon DNS environment you would need two Services to be able to route both external\nand internal traffic to your endpoints.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "To set an internal load balancer, add one of the following annotations to your Service\ndepending on the cloud service provider you're using:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Select one of the tabs.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  name: my-service\n  annotations:\n    networking.gke.io/load-balancer-type: \"Internal\"",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  name: my-service\n  annotations:\n    service.beta.kubernetes.io/aws-load-balancer-internal: \"true\"",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  name: my-service\n  annotations:\n    service.beta.kubernetes.io/azure-load-balancer-internal: \"true\"",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  name: my-service\n  annotations:\n    service.kubernetes.io/ibm-load-balancer-cloud-provider-ip-type: \"private\"",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  name: my-service\n  annotations:\n    service.beta.kubernetes.io/openstack-internal-load-balancer: \"true\"",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  name: my-service\n  annotations:\n    service.beta.kubernetes.io/cce-load-balancer-internal-vpc: \"true\"",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  annotations:\n    service.kubernetes.io/qcloud-loadbalancer-internal-subnetid: subnet-xxxxx",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  annotations:\n    service.beta.kubernetes.io/alibaba-cloud-loadbalancer-address-type: \"intranet\"",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "metadata:\n  name: my-service\n  annotations:\n    service.beta.kubernetes.io/oci-load-balancer-internal: true",
+          "language": "yaml",
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "type: ExternalName",
+      "level": 3,
+      "anchor": "externalname",
+      "path": [
+        "Service",
+        "Service type",
+        "type: ExternalName"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Services of type ExternalName map a Service to a DNS name, not to a typical selector such as\n`my-service` or `cassandra`. You specify these Services with the `spec.externalName` parameter.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "This Service definition, for example, maps\nthe `my-service` Service in the `prod` namespace to `my.database.example.com`:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\n  namespace: prod\nspec:\n  type: ExternalName\n  externalName: my.database.example.com",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: A Service of `type: ExternalName` accepts an IPv4 address string,\nbut treats that string as a DNS name comprised of digits,\nnot as an IP address (the internet does not however allow such names in DNS).\nServices with external names that resemble IPv4\naddresses are not resolved by DNS servers.\nIf you want to map a Service directly to a specific IP address, consider using\nheadless Services.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "When looking up the host `my-service.prod.svc.cluster.local`, the cluster DNS Service\nreturns a `CNAME` record with the value `my.database.example.com`. Accessing\n`my-service` works in the same way as other Services but with the crucial\ndifference that redirection happens at the DNS level rather than via proxying or\nforwarding. Should you later decide to move your database into your cluster, you\ncan start its Pods, add appropriate selectors or endpoints, and change the\nService's `type`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Caution: You may have trouble using ExternalName for some common protocols, including HTTP and HTTPS.\nIf you use ExternalName then the hostname used by clients inside your cluster is different from\nthe name that the ExternalName references.\nFor protocols that use hostnames this difference may lead to errors or unexpected responses.\nHTTP requests will have a `Host:` header that the origin server does not recognize;\nTLS servers will not be able to provide a certificate matching the hostname that the client connected to.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Headless Services",
+      "level": 2,
+      "anchor": "headless-services",
+      "path": [
+        "Service",
+        "Headless Services"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Sometimes you don't need load-balancing and a single Service IP. In\nthis case, you can create what are termed headless Services, by explicitly\nspecifying `\"None\"` for the cluster IP address (`.spec.clusterIP`).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "You can use a headless Service to interface with other service discovery mechanisms,\nwithout being tied to Kubernetes' implementation.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For headless Services, a cluster IP is not allocated, kube-proxy does not handle\nthese Services, and there is no load balancing or proxying done by the platform for them.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "A headless Service allows a client to connect to whichever Pod it prefers, directly. Services that are headless don't\nconfigure routes and packet forwarding using\nvirtual IP addresses and proxies; instead, headless Services report the\nendpoint IP addresses of the individual pods via internal DNS records, served through the cluster's\nDNS service.\nTo define a headless Service, you make a Service with `.spec.type` set to ClusterIP (which is also the default for `type`),\nand you additionally set `.spec.clusterIP` to None.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The string value None is a special case and is not the same as leaving the `.spec.clusterIP` field unset.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "How DNS is automatically configured depends on whether the Service has selectors defined:",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "With selectors",
+      "level": 3,
+      "anchor": "with-selectors",
+      "path": [
+        "Service",
+        "Headless Services",
+        "With selectors"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "For headless Services that define selectors, the endpoints controller creates\nEndpointSlices in the Kubernetes API, and modifies the DNS configuration to return\nA or AAAA records (IPv4 or IPv6 addresses) that point directly to the Pods backing the Service.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Without selectors",
+      "level": 3,
+      "anchor": "without-selectors",
+      "path": [
+        "Service",
+        "Headless Services",
+        "Without selectors"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "For headless Services that do not define selectors, the control plane does\nnot create EndpointSlice objects. However, the DNS system looks for and configures\neither:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- DNS CNAME records for `type: ExternalName` Services.\n- DNS A / AAAA records for all IP addresses of the Service's ready endpoints, for all Service types other than `ExternalName`.\n  - For IPv4 endpoints, the DNS system creates A records.\n  - For IPv6 endpoints, the DNS system creates AAAA records.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "When you define a headless Service without a selector, the `port` must\nmatch the `targetPort`.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Discovering services",
+      "level": 2,
+      "anchor": "discovering-services",
+      "path": [
+        "Service",
+        "Discovering services"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "For clients running inside your cluster, Kubernetes supports two primary modes of\nfinding a Service: environment variables and DNS.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Environment variables",
+      "level": 3,
+      "anchor": "environment-variables",
+      "path": [
+        "Service",
+        "Discovering services",
+        "Environment variables"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "When a Pod is run on a Node, the kubelet adds a set of environment variables\nfor each active Service. It adds `{SVCNAME}_SERVICE_HOST` and `{SVCNAME}_SERVICE_PORT` variables,\nwhere the Service name is upper-cased and dashes are converted to underscores.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example, the Service `redis-primary` which exposes TCP port 6379 and has been\nallocated cluster IP address 10.0.0.11, produces the following environment\nvariables:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "REDIS_PRIMARY_SERVICE_HOST=10.0.0.11\nREDIS_PRIMARY_SERVICE_PORT=6379\nREDIS_PRIMARY_PORT=tcp://10.0.0.11:6379\nREDIS_PRIMARY_PORT_6379_TCP=tcp://10.0.0.11:6379\nREDIS_PRIMARY_PORT_6379_TCP_PROTO=tcp\nREDIS_PRIMARY_PORT_6379_TCP_PORT=6379\nREDIS_PRIMARY_PORT_6379_TCP_ADDR=10.0.0.11",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: When you have a Pod that needs to access a Service, and you are using\nthe environment variable method to publish the port and cluster IP to the client\nPods, you must create the Service before the client Pods come into existence.\nOtherwise, those client Pods won't have their environment variables populated.\nIf you only use DNS to discover the cluster IP for a Service, you don't need to\nworry about this ordering issue.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Kubernetes also supports and provides variables that are compatible with Docker\nEngine's \"legacy container links\" feature.\nYou can read `makeLinkVariables`\nto see how this is implemented in Kubernetes.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "DNS",
+      "level": 3,
+      "anchor": "dns",
+      "path": [
+        "Service",
+        "Discovering services",
+        "DNS"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You can (and almost always should) set up a DNS service for your Kubernetes\ncluster using an add-on.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "A cluster-aware DNS server, such as CoreDNS, watches the Kubernetes API for new\nServices and creates a set of DNS records for each one. If DNS has been enabled\nthroughout your cluster then all Pods should automatically be able to resolve\nServices by their DNS name.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example, if you have a Service called `my-service` in a Kubernetes\nnamespace `my-ns`, the control plane and the DNS Service acting together\ncreate a DNS record for `my-service.my-ns`. Pods in the `my-ns` namespace\nshould be able to find the service by doing a name lookup for `my-service`\n(`my-service.my-ns` would also work).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Pods in other namespaces must qualify the name as `my-service.my-ns`. These names\nwill resolve to the cluster IP assigned for the Service.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Kubernetes also supports DNS SRV (Service) records for named ports. If the\n`my-service.my-ns` Service has a port named `http` with the protocol set to\n`TCP`, you can do a DNS SRV query for `_http._tcp.my-service.my-ns` to discover\nthe port number for `http`, as well as the IP address.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The Kubernetes DNS server is the only way to access `ExternalName` Services.\nYou can find more information about `ExternalName` resolution in\nDNS for Services and Pods.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Virtual IP addressing mechanism",
+      "level": 2,
+      "anchor": "virtual-ip-addressing-mechanism",
+      "path": [
+        "Service",
+        "Virtual IP addressing mechanism"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Read Virtual IPs and Service Proxies explains the\nmechanism Kubernetes provides to expose a Service with a virtual IP address.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Traffic policies",
+      "level": 3,
+      "anchor": "traffic-policies",
+      "path": [
+        "Service",
+        "Virtual IP addressing mechanism",
+        "Traffic policies"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You can set the `.spec.internalTrafficPolicy` and `.spec.externalTrafficPolicy` fields\nto control how Kubernetes routes traffic to healthy (“ready”) backends.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "See Traffic Policies for more details.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Traffic distribution",
+      "level": 3,
+      "anchor": "traffic-distribution",
+      "path": [
+        "Service",
+        "Virtual IP addressing mechanism",
+        "Traffic distribution"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.33 [stable]` (enabled by default: true)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The `.spec.trafficDistribution` field provides another way to influence traffic\nrouting within a Kubernetes Service. While traffic policies focus on strict\nsemantic guarantees, traffic distribution allows you to express preferences\n(such as routing to topologically closer endpoints). This can help optimize for\nperformance, cost, or reliability. In Kubernetes 1.33, the\nfollowing field value is supported:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "**`PreferClose`**\n: Indicates a preference for routing traffic to endpoints that are in the same\nzone as the client.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.33 [alpha]` (enabled by default: false)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Two additional values are available when the `PreferSameTrafficDistribution`\nfeature gate is\nenabled:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "**`PreferSameZone`**\n: This is an alias for `PreferClose` that is clearer about the intended semantics.\n**`PreferSameNode`**\n: Indicates a preference for routing traffic to endpoints that are on the same\nnode as the client.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If the field is not set, the implementation will apply its default routing strategy.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "See Traffic\nDistribution for\nmore details",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Session stickiness",
+      "level": 3,
+      "anchor": "session-stickiness",
+      "path": [
+        "Service",
+        "Virtual IP addressing mechanism",
+        "Session stickiness"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "If you want to make sure that connections from a particular client are passed to\nthe same Pod each time, you can configure session affinity based on the client's\nIP address. Read session affinity\nto learn more.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "External IPs",
+      "level": 2,
+      "anchor": "external-ips",
+      "path": [
+        "Service",
+        "External IPs"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "If there are external IPs that route to one or more cluster nodes, Kubernetes Services\ncan be exposed on those `externalIPs`. When network traffic arrives into the cluster, with\nthe external IP (as destination IP) and the port matching that Service, rules and routes\nthat Kubernetes has configured ensure that the traffic is routed to one of the endpoints\nfor that Service.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "When you define a Service, you can specify `externalIPs` for any\nservice type.\nIn the example below, the Service named `\"my-service\"` can be accessed by clients using TCP,\non `\"198.51.100.32:80\"` (calculated from `.spec.externalIPs[]` and `.spec.ports[].port`).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Service\nmetadata:\n  name: my-service\nspec:\n  selector:\n    app.kubernetes.io/name: MyApp\n  ports:\n    - name: http\n      protocol: TCP\n      port: 80\n      targetPort: 49152\n  externalIPs:\n    - 198.51.100.32",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: Kubernetes does not manage allocation of `externalIPs`; these are the responsibility\nof the cluster administrator.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "API Object",
+      "level": 2,
+      "anchor": "api-object",
+      "path": [
+        "Service",
+        "API Object"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Service is a top-level resource in the Kubernetes REST API. You can find more details\nabout the Service API object.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "What's next",
+      "level": 2,
+      "anchor": "what-s-next",
+      "path": [
+        "Service",
+        "What's next"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Learn more about Services and how they fit into Kubernetes:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Follow the Connecting Applications with Services tutorial.\n- Read about Ingress, which exposes HTTP and HTTPS routes from outside the cluster to Services within your cluster.\n- Read about Gateway, an extension to Kubernetes that provides more flexibility than Ingress.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For more context, read the following:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Virtual IPs and Service Proxies\n- EndpointSlices\n- Service API reference\n- EndpointSlice API reference\n- Endpoint API reference (legacy)",
+          "language": null,
+          "caption": null
+        }
+      ]
+    }
+  ],
+  "content_hash": "dc76ccbd294b71c9656a7318a01e66ecce5d14c7787c1b0706a048c03450e94a"
+}

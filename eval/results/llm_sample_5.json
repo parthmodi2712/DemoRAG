@@ -1,0 +1,144 @@
+{
+  "metrics": {
+    "in_scope_questions": 2,
+    "out_of_scope_questions": 3,
+    "page_hit@1": 1.0,
+    "page_hit@3": 1.0,
+    "page_hit@5": 1.0,
+    "page_mrr": 1.0,
+    "section_hit@5": 1.0,
+    "refusal_threshold": 0.1,
+    "gate_only_oos_refused": "0/3",
+    "gate_only_false_refusals": "0/2",
+    "oos_correctly_refused": "2/3",
+    "oos_refusal_rate": 0.667,
+    "in_scope_false_refusals": "0/2",
+    "in_scope_answered_with_correct_source": "2/2",
+    "errors": 1
+  },
+  "failures": {
+    "retrieval_misses (expected page not in top 5)": [],
+    "section_misses (expected section not in top 5)": [],
+    "out_of_scope_not_refused": [],
+    "in_scope_refused": [],
+    "answered_with_wrong_source": [],
+    "errors": [
+      {
+        "id": "o04",
+        "error": {
+          "code": "LLM_ERROR",
+          "message": "LLM call failed: GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+        }
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "q05",
+      "question": "How can I roll back a Deployment to an earlier revision?",
+      "in_scope": true,
+      "page_rank": 1,
+      "section_rank": 1,
+      "top_score": 0.999603807926178,
+      "top_hits": [
+        "Deployments > Rolling Back a Deployment > Rolling Back to a Previous Revision (1.000)",
+        "Deployments > Rolling Back a Deployment (0.999)",
+        "Deployments > Use Case (0.998)"
+      ],
+      "gate_refused": false,
+      "refused": false,
+      "refusal_reason": null,
+      "error": null,
+      "answer": "To roll back a Deployment from the current version to the previous version, run:\n\n```shell\nkubectl rollout undo deployment/nginx-deployment\n```\n\nAlternatively, you can roll back to a specific revision by specifying it with `--to-revision`:\n\n```shell\nkubectl rollout undo deployment/nginx-deployment --to-revision=2\n```",
+      "source_urls": [
+        "https://v1-33.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+      ],
+      "source_ok": true
+    },
+    {
+      "id": "q20",
+      "question": "What is the maximum amount of data I can store in a ConfigMap?",
+      "in_scope": true,
+      "page_rank": 1,
+      "section_rank": 1,
+      "top_score": 0.9131280779838562,
+      "top_hits": [
+        "ConfigMaps > Motivation (0.913)",
+        "ConfigMaps (0.649)",
+        "ConfigMaps > ConfigMap object (0.613)"
+      ],
+      "gate_refused": false,
+      "refused": false,
+      "refusal_reason": null,
+      "error": null,
+      "answer": "The data stored in a ConfigMap cannot exceed 1 MiB.",
+      "source_urls": [
+        "https://v1-33.docs.kubernetes.io/docs/concepts/configuration/configmap/"
+      ],
+      "source_ok": true
+    },
+    {
+      "id": "o04",
+      "question": "How do I autoscale Pods with the HorizontalPodAutoscaler based on CPU usage?",
+      "in_scope": false,
+      "page_rank": null,
+      "section_rank": null,
+      "top_score": 0.9783332347869873,
+      "top_hits": [
+        "Deployments > Scaling a Deployment (0.978)",
+        "Deployments > Writing a Deployment Spec > Replicas (0.208)",
+        "Pods > Using Pods > Workload resources for managing pods (0.046)"
+      ],
+      "gate_refused": false,
+      "refused": null,
+      "refusal_reason": null,
+      "error": {
+        "code": "LLM_ERROR",
+        "message": "LLM call failed: GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+      },
+      "answer": "",
+      "source_urls": [],
+      "source_ok": null
+    },
+    {
+      "id": "o06",
+      "question": "How do I create a Kubernetes cluster on AWS EKS?",
+      "in_scope": false,
+      "page_rank": null,
+      "section_rank": null,
+      "top_score": 0.9945192933082581,
+      "top_hits": [
+        "Configure Liveness, Readiness and Startup Probes > Before you begin (0.995)",
+        "Deployments > Creating a Deployment (0.987)",
+        "Service > Discovering services > DNS (0.983)"
+      ],
+      "gate_refused": false,
+      "refused": true,
+      "refusal_reason": "not_in_documentation",
+      "error": null,
+      "answer": "I can't answer that from the indexed documentation.",
+      "source_urls": [],
+      "source_ok": null
+    },
+    {
+      "id": "o09",
+      "question": "How do I configure TLS termination on an Ingress resource?",
+      "in_scope": false,
+      "page_rank": null,
+      "section_rank": null,
+      "top_score": 0.8339691758155823,
+      "top_hits": [
+        "Secrets > Types of Secret > TLS Secrets (0.834)",
+        "Configure Liveness, Readiness and Startup Probes > Configure Probes (0.068)",
+        "Configure Liveness, Readiness and Startup Probes > Configure Probes > Probe-level terminationGracePeriodSeconds (0.060)"
+      ],
+      "gate_refused": false,
+      "refused": true,
+      "refusal_reason": "not_in_documentation",
+      "error": null,
+      "answer": "I can't answer that from the indexed documentation.",
+      "source_urls": [],
+      "source_ok": null
+    }
+  ]
+}

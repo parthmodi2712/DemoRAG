@@ -1,0 +1,122 @@
+{
+  "url": "https://v1-33.docs.kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+  "title": "Liveness, Readiness, and Startup Probes",
+  "sections": [
+    {
+      "heading": "Liveness, Readiness, and Startup Probes",
+      "level": 1,
+      "anchor": "",
+      "path": [
+        "Liveness, Readiness, and Startup Probes"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Kubernetes has various types of probes:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Liveness probe\n- Readiness probe\n- Startup probe",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Liveness probe",
+      "level": 2,
+      "anchor": "liveness-probe",
+      "path": [
+        "Liveness, Readiness, and Startup Probes",
+        "Liveness probe"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Liveness probes determine when to restart a container. For example, liveness probes could catch a deadlock when an application is running but unable to make progress.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If a container fails its liveness probe repeatedly, the kubelet restarts the container.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Liveness probes do not wait for readiness probes to succeed. If you want to wait before executing a liveness probe, you can either define `initialDelaySeconds` or use a\nstartup probe.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Readiness probe",
+      "level": 2,
+      "anchor": "readiness-probe",
+      "path": [
+        "Liveness, Readiness, and Startup Probes",
+        "Readiness probe"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Readiness probes determine when a container is ready to accept traffic. This is useful when waiting for an application to perform time-consuming initial tasks that depend on its backing services; for example: establishing network connections, loading files, and warming caches. Readiness probes can also be useful later in the container’s lifecycle, for example, when recovering from temporary faults or overloads.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If the readiness probe returns a failed state, Kubernetes removes the pod from all matching service endpoints.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Readiness probes run on the container during its whole lifecycle.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Startup probe",
+      "level": 2,
+      "anchor": "startup-probe",
+      "path": [
+        "Liveness, Readiness, and Startup Probes",
+        "Startup probe"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "A startup probe verifies whether the application within a container is started. This can be used to adopt liveness checks on slow starting containers, avoiding them getting killed by the kubelet before they are up and running.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If such a probe is configured, it disables liveness and readiness checks until it succeeds.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "This type of probe is only executed at startup, unlike liveness and readiness probes, which are run periodically.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Read more about the Configure Liveness, Readiness and Startup Probes.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    }
+  ],
+  "content_hash": "ddaad110349f900e07a5fe2522cca958eb9209f2f5bda063bcde43ddd4f0190c"
+}

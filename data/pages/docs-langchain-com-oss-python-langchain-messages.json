@@ -1,0 +1,2195 @@
+{
+  "url": "https://docs.langchain.com/oss/python/langchain/messages/",
+  "title": "Messages",
+  "sections": [
+    {
+      "heading": "Messages",
+      "level": 1,
+      "anchor": "",
+      "path": [
+        "Messages"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Messages are the fundamental unit of context for models in LangChain. They represent the input and output of models, carrying both the content and metadata needed to represent the state of a conversation when interacting with an LLM.Messages are objects that contain:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Role - Identifies the message type (e.g. `system`, `user`)\n- Content - Represents the actual content of the message (like text, images, audio, documents, etc.)\n- Metadata - Optional fields such as response information, message IDs, and token usage",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "LangChain provides a standard message type that works across all model providers, ensuring consistent behavior regardless of the model being called.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Basic usage",
+      "level": 2,
+      "anchor": "basic-usage",
+      "path": [
+        "Messages",
+        "Basic usage"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "The simplest way to use messages is to create message objects and pass them to a model when invoking.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.chat_models import init_chat_model\nfrom langchain.messages import HumanMessage, AIMessage, SystemMessage\n\nmodel = init_chat_model(\"gpt-5-nano\")\n\nsystem_msg = SystemMessage(\"You are a helpful assistant.\")\nhuman_msg = HumanMessage(\"Hello, how are you?\")\n\n# Use with chat models\nmessages = [system_msg, human_msg]\nresponse = model.invoke(messages)  # Returns AIMessage",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Multi-turn agents accumulate long message histories. LangSmith records each turn, tool result, and model response so you can inspect the full conversation. Follow the tracing quickstart to enable tracing.We recommend you also set up LangSmith Engine which monitors your traces, detects issues, and proposes fixes.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Text prompts",
+      "level": 3,
+      "anchor": "text-prompts",
+      "path": [
+        "Messages",
+        "Basic usage",
+        "Text prompts"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Text prompts are strings - ideal for straightforward generation tasks where you don’t need to retain conversation history.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "response = model.invoke(\"Write a haiku about spring\")",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Use text prompts when:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- You have a single, standalone request\n- You don’t need conversation history\n- You want minimal code complexity",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Message prompts",
+      "level": 3,
+      "anchor": "message-prompts",
+      "path": [
+        "Messages",
+        "Basic usage",
+        "Message prompts"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Alternatively, you can pass in a list of messages to the model by providing a list of message objects.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import SystemMessage, HumanMessage, AIMessage\n\nmessages = [\n    SystemMessage(\"You are a poetry expert\"),\n    HumanMessage(\"Write a haiku about spring\"),\n    AIMessage(\"Cherry blossoms bloom...\")\n]\nresponse = model.invoke(messages)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Use message prompts when:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Managing multi-turn conversations\n- Working with multimodal content (images, audio, files)\n- Including system instructions",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Dictionary format",
+      "level": 3,
+      "anchor": "dictionary-format",
+      "path": [
+        "Messages",
+        "Basic usage",
+        "Dictionary format"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You can also specify messages directly in OpenAI chat completions format.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "messages = [\n    {\"role\": \"system\", \"content\": \"You are a poetry expert\"},\n    {\"role\": \"user\", \"content\": \"Write a haiku about spring\"},\n    {\"role\": \"assistant\", \"content\": \"Cherry blossoms bloom...\"}\n]\nresponse = model.invoke(messages)",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Message types",
+      "level": 2,
+      "anchor": "message-types",
+      "path": [
+        "Messages",
+        "Message types"
+      ],
+      "blocks": [
+        {
+          "type": "list",
+          "text": "- System message - Tells the model how to behave and provide context for interactions\n- Human message - Represents user input and interactions with the model\n- AI message - Responses generated by the model, including text content, tool calls, and metadata\n- Tool message - Represents the outputs of tool calls",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "System message",
+      "level": 3,
+      "anchor": "system-message",
+      "path": [
+        "Messages",
+        "Message types",
+        "System message"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "A `SystemMessage` represent an initial set of instructions that primes the model’s behavior. You can use a system message to set the tone, define the model’s role, and establish guidelines for responses.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Basic instructions",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "system_msg = SystemMessage(\"You are a helpful coding assistant.\")\n\nmessages = [\n    system_msg,\n    HumanMessage(\"How do I create a REST API?\")\n]\nresponse = model.invoke(messages)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Detailed persona",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import SystemMessage, HumanMessage\n\nsystem_msg = SystemMessage(\"\"\"\nYou are a senior Python developer with expertise in web frameworks.\nAlways provide code examples and explain your reasoning.\nBe concise but thorough in your explanations.\n\"\"\")\n\nmessages = [\n    system_msg,\n    HumanMessage(\"How do I create a REST API?\")\n]\nresponse = model.invoke(messages)",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Human message",
+      "level": 3,
+      "anchor": "human-message",
+      "path": [
+        "Messages",
+        "Message types",
+        "Human message"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "A `HumanMessage` represents user input and interactions. They can contain text, images, audio, files, and any other amount of multimodal content.When an agent adds a human message that the user did not type, such as a conversation summary, it can mark the message with notification metadata.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Text content",
+      "level": 4,
+      "anchor": "text-content",
+      "path": [
+        "Messages",
+        "Message types",
+        "Human message",
+        "Text content"
+      ],
+      "blocks": [
+        {
+          "type": "code",
+          "text": "response = model.invoke([\n  HumanMessage(\"What is machine learning?\")\n])",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "# Using a string is a shortcut for a single HumanMessage\nresponse = model.invoke(\"What is machine learning?\")",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Message metadata",
+      "level": 4,
+      "anchor": "message-metadata",
+      "path": [
+        "Messages",
+        "Message types",
+        "Human message",
+        "Message metadata"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Add metadata",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "human_msg = HumanMessage(\n    content=\"Hello!\",\n    name=\"alice\",  # Optional: identify different users\n    id=\"msg_123\",  # Optional: unique identifier for tracing\n)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The `name` field behavior varies by provider—some use it for user identification, others ignore it. To check, refer to the model provider’s reference.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "AI message",
+      "level": 3,
+      "anchor": "ai-message",
+      "path": [
+        "Messages",
+        "Message types",
+        "AI message"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "An `AIMessage` represents the output of a model invocation. They can include multimodal data, tool calls, and provider-specific metadata that you can later access.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "response = model.invoke(\"Explain AI\")\nprint(type(response))  # <class 'langchain.messages.AIMessage'>",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "`AIMessage` objects are returned by the model when calling it, which contains all of the associated metadata in the response.Providers weigh/contextualize types of messages differently, which means it is sometimes helpful to manually create a new `AIMessage` object and insert it into the message history as if it came from the model.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import AIMessage, SystemMessage, HumanMessage\n\n# Create an AI message manually (e.g., for conversation history)\nai_msg = AIMessage(\"I'd be happy to help you with that question!\")\n\n# Add to conversation history\nmessages = [\n    SystemMessage(\"You are a helpful assistant\"),\n    HumanMessage(\"Can you help me?\"),\n    ai_msg,  # Insert as if it came from the model\n    HumanMessage(\"Great! What's 2+2?\")\n]\n\nresponse = model.invoke(messages)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Attributes",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The text content of the message.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string | dict[]",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The raw content of the message.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ContentBlock[]",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The standardized content blocks of the message.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "dict[] | None",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The tool calls made by the model.Empty if no tools are called.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "A unique identifier for the message (either automatically generated by LangChain or returned in the provider response)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "dict | None",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The usage metadata of the message, which can contain token counts when available.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ResponseMetadata | None",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The response metadata of the message.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Tool calls",
+      "level": 4,
+      "anchor": "tool-calls",
+      "path": [
+        "Messages",
+        "Message types",
+        "AI message",
+        "Tool calls"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "When models make tool calls, they’re included in the `AIMessage`:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.chat_models import init_chat_model\n\nmodel = init_chat_model(\"gpt-5-nano\")\n\ndef get_weather(location: str) -> str:\n    \"\"\"Get the weather at a location.\"\"\"\n    ...\n\nmodel_with_tools = model.bind_tools([get_weather])\nresponse = model_with_tools.invoke(\"What's the weather in Paris?\")\n\nfor tool_call in response.tool_calls:\n    print(f\"Tool: {tool_call['name']}\")\n    print(f\"Args: {tool_call['args']}\")\n    print(f\"ID: {tool_call['id']}\")",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Other structured data, such as reasoning or citations, can also appear in message content.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Token usage",
+      "level": 4,
+      "anchor": "token-usage",
+      "path": [
+        "Messages",
+        "Message types",
+        "AI message",
+        "Token usage"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "An `AIMessage` can hold token counts and other usage metadata in its `usage_metadata` field:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.chat_models import init_chat_model\n\nmodel = init_chat_model(\"gpt-5-nano\")\n\nresponse = model.invoke(\"Hello!\")\nresponse.usage_metadata",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "{'input_tokens': 8,\n 'output_tokens': 304,\n 'total_tokens': 312,\n 'input_token_details': {'audio': 0, 'cache_read': 0},\n 'output_token_details': {'audio': 0, 'reasoning': 256}}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "See `UsageMetadata` for details.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Finish reason",
+      "level": 4,
+      "anchor": "finish-reason",
+      "path": [
+        "Messages",
+        "Message types",
+        "AI message",
+        "Finish reason"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Finish reason fields require `langchain-core>=1.8.4` and an integration that maps finish reasons, such as `langchain-openai>=1.8.5`, `langchain-anthropic>=1.7.12`, `langchain-google-genai>=4.5.2`, or `langchain-aws>=1.10.0`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "An `AIMessage` records why the model stopped in its `response_metadata`:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "table",
+          "text": "| Key | Value |\n| --- | --- |\n| `finish_reason` | The provider’s raw value, such as `end_turn` from Anthropic or `MAX_TOKENS` from Gemini. |\n| `normalized_finish_reason` | The same reason in one shared set of values, listed below. |\n| `finish_state` | Anthropic only. `complete`, or `suspended` when the caller must send another request to continue the turn (`pause_turn`). |",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "table",
+          "text": "| `normalized_finish_reason` | Meaning |\n| --- | --- |\n| `stop` | The model finished its answer. |\n| `length` | The output hit the token limit. |\n| `context_exceeded` | The conversation hit the context window limit. |\n| `tool_call` | The model is requesting tool calls. |\n| `content_filter` | A provider safety or policy filter blocked the output. |\n| `refusal` | The model declined to answer. The message also has a `refusal` content block. |\n| `error` | The response ended in an error status but still returned output. |\n| `other` | LangChain has no mapping for the provider’s value. Check `finish_reason`. |",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Use `normalized_finish_reason` to handle the same outcome across providers, and `finish_reason` when you need the provider’s exact value:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "response = model.invoke(\"Hello!\")\nif response.response_metadata.get(\"normalized_finish_reason\") == \"length\":\n    ...  # Retry with a higher token limit, or continue the answer",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The provider integration sets these keys, so they are absent when the integration doesn’t map finish reasons or the provider doesn’t report one. Messages from `invoke` and from event streaming carry them; individual chunks from `stream` do not.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Streaming and chunks",
+      "level": 4,
+      "anchor": "streaming-and-chunks",
+      "path": [
+        "Messages",
+        "Message types",
+        "AI message",
+        "Streaming and chunks"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "During streaming, you’ll receive `AIMessageChunk` objects that can be combined into a full message object:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "chunks = []\nfull_message = None\nfor chunk in model.stream(\"Hi\"):\n    chunks.append(chunk)\n    print(chunk.text)\n    full_message = chunk if full_message is None else full_message + chunk",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Learn more:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Streaming tokens from chat models\n- Streaming tokens and/or steps from agents",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Tool message",
+      "level": 3,
+      "anchor": "tool-message",
+      "path": [
+        "Messages",
+        "Message types",
+        "Tool message"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "For models that support tool calling, AI messages can contain tool calls. Tool messages are used to pass the results of a single tool execution back to the model.Tools can generate `ToolMessage` objects directly. Below, we show a simple example. Read more in the tools guide.When middleware creates a tool message instead of running the tool, it can mark the message with notification metadata. For example, human-in-the-loop middleware marks the tool message for a `reject` or `respond` decision.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import AIMessage\nfrom langchain.messages import ToolMessage\n\n# After a model makes a tool call\n# (Here, we demonstrate manually creating the messages for brevity)\nai_message = AIMessage(\n    content=[],\n    tool_calls=[{\n        \"name\": \"get_weather\",\n        \"args\": {\"location\": \"San Francisco\"},\n        \"id\": \"call_123\"\n    }]\n)\n\n# Execute tool and create result message\nweather_result = \"Sunny, 72°F\"\ntool_message = ToolMessage(\n    content=weather_result,\n    tool_call_id=\"call_123\"  # Must match the call ID\n)\n\n# Continue conversation\nmessages = [\n    HumanMessage(\"What's the weather in San Francisco?\"),\n    ai_message,  # Model's tool call\n    tool_message,  # Tool execution result\n]\nresponse = model.invoke(messages)  # Model processes the result",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Attributes",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The stringified output of the tool call.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The ID of the tool call that this message is responding to. Must match the ID of the tool call in the `AIMessage`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The name of the tool that was called.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "dict",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Additional data not sent to the model but can be accessed programmatically.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The `artifact` field stores supplementary data that won’t be sent to the model but can be accessed programmatically. This is useful for storing raw results, debugging information, or data for downstream processing without cluttering the model’s context.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Example: Using artifact for retrieval metadata",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example, a retrieval tool could retrieve a passage from a document for reference by a model. Where message `content` contains text that the model will reference, an `artifact` can contain document identifiers or other metadata that an application can use (e.g., to render a page). See example below:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import ToolMessage\n\n# Sent to model\nmessage_content = \"It was the best of times, it was the worst of times.\"\n\n# Artifact available downstream\nartifact = {\"document_id\": \"doc_123\", \"page\": 0}\n\ntool_message = ToolMessage(\n    content=message_content,\n    tool_call_id=\"call_123\",\n    name=\"search_books\",\n    artifact=artifact,\n)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "See the RAG tutorial for an end-to-end example of building retrieval agents with LangChain.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Message content",
+      "level": 2,
+      "anchor": "message-content",
+      "path": [
+        "Messages",
+        "Message content"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You can think of a message’s content as the payload of data that gets sent to the model. Messages have a `content` attribute that is loosely-typed, supporting strings and lists of untyped objects (e.g., dictionaries). This allows support for provider-native structures directly in LangChain chat models, such as multimodal content and other data.Separately, LangChain provides dedicated content types for text, reasoning, citations, multi-modal data, server-side tool calls, and other message content. See content blocks below.LangChain chat models accept message content in the `content` attribute.This may contain either:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "1. A string\n2. A list of content blocks in a provider-native format\n3. A list of LangChain’s standard content blocks",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "See below for an example using multimodal inputs:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import HumanMessage\n\n# String content\nhuman_message = HumanMessage(\"Hello, how are you?\")\n\n# Provider-native format (e.g., OpenAI)\nhuman_message = HumanMessage(content=[\n    {\"type\": \"text\", \"text\": \"Hello, how are you?\"},\n    {\"type\": \"image_url\", \"image_url\": {\"url\": \"https://example.com/image.jpg\"}}\n])\n\n# List of standard content blocks\nhuman_message = HumanMessage(content_blocks=[\n    {\"type\": \"text\", \"text\": \"Hello, how are you?\"},\n    {\"type\": \"image\", \"url\": \"https://example.com/image.jpg\"},\n])",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Specifying `content_blocks` when initializing a message will still populate message\n`content`, but provides a type-safe interface for doing so.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Standard content blocks",
+      "level": 3,
+      "anchor": "standard-content-blocks",
+      "path": [
+        "Messages",
+        "Message content",
+        "Standard content blocks"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "LangChain provides a standard representation for message content that works across providers.Message objects implement a `content_blocks` property that will lazily parse the `content` attribute into a standard, type-safe representation. For example, messages generated from `ChatAnthropic` or `ChatOpenAI` will include `thinking` or `reasoning` blocks in the format of the respective provider, but can be lazily parsed into a consistent `ReasoningContentBlock` representation:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Anthropic\n- OpenAI",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import AIMessage\n\nmessage = AIMessage(\n    content=[\n        {\"type\": \"thinking\", \"thinking\": \"...\", \"signature\": \"WaUjzkyp...\"},\n        {\"type\": \"text\", \"text\": \"...\"},\n    ],\n    response_metadata={\"model_provider\": \"anthropic\"}\n)\nmessage.content_blocks",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "[{'type': 'reasoning',\n  'reasoning': '...',\n  'extras': {'signature': 'WaUjzkyp...'}},\n {'type': 'text', 'text': '...'}]",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import AIMessage\n\nmessage = AIMessage(\n    content=[\n        {\n            \"type\": \"reasoning\",\n            \"id\": \"rs_abc123\",\n            \"summary\": [\n                {\"type\": \"summary_text\", \"text\": \"summary 1\"},\n                {\"type\": \"summary_text\", \"text\": \"summary 2\"},\n            ],\n        },\n        {\"type\": \"text\", \"text\": \"...\", \"id\": \"msg_abc123\"},\n    ],\n    response_metadata={\"model_provider\": \"openai\"}\n)\nmessage.content_blocks",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "[{'type': 'reasoning', 'id': 'rs_abc123', 'reasoning': 'summary 1'},\n {'type': 'reasoning', 'id': 'rs_abc123', 'reasoning': 'summary 2'},\n {'type': 'text', 'text': '...', 'id': 'msg_abc123'}]",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "See the integrations guides to get started with the\ninference provider of your choice.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Serializing standard contentIf an application outside of LangChain needs access to the standard content block\nrepresentation, you can opt-in to storing content blocks in message content.To do this, you can set the `LC_OUTPUT_VERSION` environment variable to `v1`. Or,\ninitialize any chat model with `output_version=\"v1\"`:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.chat_models import init_chat_model\n\nmodel = init_chat_model(\"gpt-5-nano\", output_version=\"v1\")",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Multimodal",
+      "level": 3,
+      "anchor": "multimodal",
+      "path": [
+        "Messages",
+        "Message content",
+        "Multimodal"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Multimodality refers to the ability to work with data that comes in different\nforms, such as text, audio, images, and video. LangChain includes standard types\nfor these data that can be used across providers.Chat models can accept multimodal data as input and generate\nit as output. Below we show short examples of input messages featuring multimodal data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Extra keys can be included top-level in the content block or nested in `\"extras\": {\"key\": value}`.OpenAI,\nfor example, requires a filename for PDFs. See the provider page\nfor your chosen model for specifics.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "# From URL\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this image.\"},\n        {\"type\": \"image\", \"url\": \"https://example.com/path/to/image.jpg\"},\n    ]\n}\n\n# From base64 data\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this image.\"},\n        {\n            \"type\": \"image\",\n            \"base64\": \"AAAAIGZ0eXBtcDQyAAAAAGlzb21tcDQyAAACAGlzb2...\",\n            \"mime_type\": \"image/jpeg\",\n        },\n    ]\n}\n\n# From provider-managed File ID\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this image.\"},\n        {\"type\": \"image\", \"file_id\": \"file-abc123\"},\n    ]\n}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "# From URL\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this document.\"},\n        {\"type\": \"file\", \"url\": \"https://example.com/path/to/document.pdf\"},\n    ]\n}\n\n# From base64 data\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this document.\"},\n        {\n            \"type\": \"file\",\n            \"base64\": \"AAAAIGZ0eXBtcDQyAAAAAGlzb21tcDQyAAACAGlzb2...\",\n            \"mime_type\": \"application/pdf\",\n        },\n    ]\n}\n\n# From provider-managed File ID\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this document.\"},\n        {\"type\": \"file\", \"file_id\": \"file-abc123\"},\n    ]\n}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "# From base64 data\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this audio.\"},\n        {\n            \"type\": \"audio\",\n            \"base64\": \"AAAAIGZ0eXBtcDQyAAAAAGlzb21tcDQyAAACAGlzb2...\",\n            \"mime_type\": \"audio/wav\",\n        },\n    ]\n}\n\n# From provider-managed File ID\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this audio.\"},\n        {\"type\": \"audio\", \"file_id\": \"file-abc123\"},\n    ]\n}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "# From base64 data\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this video.\"},\n        {\n            \"type\": \"video\",\n            \"base64\": \"AAAAIGZ0eXBtcDQyAAAAAGlzb21tcDQyAAACAGlzb2...\",\n            \"mime_type\": \"video/mp4\",\n        },\n    ]\n}\n\n# From provider-managed File ID\nmessage = {\n    \"role\": \"user\",\n    \"content\": [\n        {\"type\": \"text\", \"text\": \"Describe the content of this video.\"},\n        {\"type\": \"video\", \"file_id\": \"file-abc123\"},\n    ]\n}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Not all models support all file types. Check the model provider’s reference for supported formats and size limits.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Content block reference",
+      "level": 3,
+      "anchor": "content-block-reference",
+      "path": [
+        "Messages",
+        "Message content",
+        "Content block reference"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Content blocks are represented (either when creating a message or accessing the `content_blocks` property) as a list of typed dictionaries. Each item in the list must adhere to one of the following block types:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Core",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "TextContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Standard text output",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"text\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The text content",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "object[]",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "List of annotations for the text",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "object",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Additional provider-specific data",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "{\n    \"type\": \"text\",\n    \"text\": \"Hello world\",\n    \"annotations\": []\n}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ReasoningContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Model reasoning steps",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"reasoning\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The reasoning content",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "object",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Additional provider-specific data",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "{\n    \"type\": \"reasoning\",\n    \"reasoning\": \"The user is asking about...\",\n    \"extras\": {\"signature\": \"abc123\"},\n}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "RefusalContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: An explicit refusal that the model provider reports, such as an OpenAI `refusal` content part, an Anthropic `stop_reason=\"refusal\"`, or a Gemini safety block. LangChain does not detect refusals that the model writes as ordinary text. Requires `langchain-core>=1.7.5`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"refusal\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The refusal message, or an empty string if the provider sent none",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "object",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Additional provider-specific data, such as Anthropic’s refusal `category` or Gemini’s `finish_reason` or `block_reason`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "{\n    \"type\": \"refusal\",\n    \"refusal\": \"\",\n    \"extras\": {\"category\": \"cyber\"},\n}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Multimodal",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ImageContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Image data",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"image\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "URL pointing to the image location.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Base64-encoded image data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Unique identifier for this content block (either generated by the provider or by LangChain).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Image MIME type (e.g., `image/jpeg`, `image/png`). Required for base64 data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "AudioContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Audio data",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"audio\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "URL pointing to the audio location.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Base64-encoded audio data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Unique identifier for this content block (either generated by the provider or by LangChain).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Audio MIME type (e.g., `audio/mpeg`, `audio/wav`). Required for base64 data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "VideoContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Video data",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"video\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "URL pointing to the video location.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Base64-encoded video data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Unique identifier for this content block (either generated by the provider or by LangChain).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Video MIME type (e.g., `video/mp4`, `video/webm`). Required for base64 data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "FileContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Generic files (PDF, etc)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"file\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "URL pointing to the file location.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Base64-encoded file data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Unique identifier for this content block (either generated by the provider or by LangChain).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "File MIME type (e.g., `application/pdf`). Required for base64 data.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "PlainTextContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Document text (`.txt`, `.md`)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"text-plain\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The text content",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "MIME type of the text (e.g., `text/plain`, `text/markdown`)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Tool Calling",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ToolCall",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Function calls",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"tool_call\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Name of the tool to call",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "object",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Arguments to pass to the tool",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Unique identifier for this tool call",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "{\n    \"type\": \"tool_call\",\n    \"name\": \"search\",\n    \"args\": {\"query\": \"weather\"},\n    \"id\": \"call_123\"\n}",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ToolCallChunk",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Streaming tool call fragments",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"tool_call_chunk\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Name of the tool being called",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Partial tool arguments (may be incomplete JSON)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Tool call identifier",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "number | string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Position of this chunk in the stream",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "InvalidToolCall",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Malformed calls, intended to catch JSON parsing errors.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"invalid_tool_call\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Name of the tool that failed to be called",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "object",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Arguments to pass to the tool",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Description of what went wrong",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Server-Side Tool Execution",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ServerToolCall",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Tool call that is executed server-side.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"server_tool_call\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "An identifier associated with the tool call.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The name of the tool to be called.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Partial tool arguments (may be incomplete JSON)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ServerToolCallChunk",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Streaming server-side tool call fragments",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"server_tool_call_chunk\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "An identifier associated with the tool call.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Name of the tool being called",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Partial tool arguments (may be incomplete JSON)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "number | string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Position of this chunk in the stream",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "ServerToolResult",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Search results",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"server_tool_result\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Identifier of the corresponding server tool call.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Identifier associated with the server tool result.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Execution status of the server-side tool. `\"success\"` or `\"error\"`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Output of the executed tool.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Provider-Specific Blocks",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "NonStandardContentBlock",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Purpose: Provider-specific escape hatch",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "string",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Always `\"non_standard\"`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "object",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "required",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Provider-specific data structure",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Usage: For experimental or provider-unique featuresWhen `langchain-core` adds a standard block type, payloads that match it move out of `non_standard` and into the new type. Branch on `type` instead of relying on a payload staying `non_standard`, and upgrade provider packages together with `langchain-core`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Additional provider-specific content types may be found within the reference documentation of each model provider.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "View the canonical type definitions in the API reference.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Content blocks were introduced as a new property on messages in LangChain v1 to standardize content formats across providers while maintaining backward compatibility with existing code.Content blocks are not a replacement for the `content` property, but rather a new property that can be used to access the content of a message in a standardized format.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Notifications",
+      "level": 2,
+      "anchor": "notifications",
+      "path": [
+        "Messages",
+        "Notifications"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "An agent harness sometimes adds a human message that the user did not type, such as a background task update or a conversation summary. Notification metadata marks these messages so that your frontend can show them differently from user input. Middleware can also mark a tool message that it creates instead of running the tool.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Notification metadata requires `langchain-core>=1.7.2`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "`add_notification_metadata` returns a copy of a `HumanMessage` or `ToolMessage` with a `source` that names the feature that added it, and optional `data` with that feature’s fields:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import HumanMessage\nfrom langchain_core.messages import add_notification_metadata\n\nnotification = add_notification_metadata(\n    HumanMessage(\"Background task t_42 finished.\"),\n    source=\"background_job\",\n    data={\"task_id\": \"t_42\", \"status\": \"success\"},\n)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "`get_notification_metadata` returns the `source` and `data` of a notification, or `None` for any other message:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain_core.messages import get_notification_metadata\n\nfor message in messages:\n    metadata = get_notification_metadata(message)\n    if metadata is None:\n        print(message.text)  # A regular message\n    else:\n        print(f\"[{metadata['source']}]\", metadata.get(\"data\"))",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The metadata does not change the message content: the model reads the content as written. LangChain’s chat model integrations do not send the metadata to the model. Anyone who can send input to a thread can set it, so do not use it to decide whether to trust a message. A notification can be a tool message, so check the message type before you show a notification as user input.LangChain notification sources include:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "table",
+          "text": "| Source | Added when | Details |\n| --- | --- | --- |\n| `hitl_interrupt_decision` | The human-in-the-loop middleware creates a tool message for a `reject` or `respond` decision. `data` has `decision`. | Interrupt decision types |\n| `summarization` | The summarization middleware summarizes the conversation history. | Summarization |",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Deep Agents notification sources include:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "table",
+          "text": "| Source | Added when | Details |\n| --- | --- | --- |\n| `async_subagent` | An async subagent task finishes, fails, or waits for input. `data` is the task event. | Async subagents |\n| `summarization` | The agent summarizes the conversation history. | Summarization |\n| `pinned_skill` | The agent adds a pinned skill to the conversation. | Pin skills |\n| `rubric_grader` | The rubric grader asks the agent to revise its output. | Grading rubrics |\n| `read_file_media` | `read_file` attaches frames sampled from a video file. `data` has `path` and `tool_call_id`. | Built-in `read_file` tool |",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Serialization",
+      "level": 2,
+      "anchor": "serialization",
+      "path": [
+        "Messages",
+        "Serialization"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You can serialize messages to plain objects for storage and deserialize back to message instances. This is useful for persisting conversation history and resuming sessions.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "from langchain.messages import HumanMessage\nfrom langchain_core.load import dumpd, load\n\nmessage = HumanMessage(\"What is the capital of France?\")\n\n# Serialize to a plain dict\nserialized = dumpd(message)\n\n# Deserialize back to a message object\nrestored = load(serialized)",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "`load()` instantiates Python objects and can trigger side effects during deserialization. Never call `load()` on data from an untrusted or unauthenticated source.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Use with chat models",
+      "level": 2,
+      "anchor": "use-with-chat-models",
+      "path": [
+        "Messages",
+        "Use with chat models"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Chat models accept a sequence of message objects as input and return an `AIMessage` as output. Interactions are often stateless, so that a simple conversational loop involves invoking a model with a growing list of messages.Refer to the below guides to learn more:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Built-in features for persisting and managing conversation histories\n- Strategies for managing context windows, including trimming and summarizing messages",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Connect these docs to your agent of choice via MCP for real-time answers.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Edit this page on GitHub or file an issue.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    }
+  ],
+  "content_hash": "a324a912f59cd152bb056e95c272f540e24ae2f1db5db5bf29190154db41b90f"
+}

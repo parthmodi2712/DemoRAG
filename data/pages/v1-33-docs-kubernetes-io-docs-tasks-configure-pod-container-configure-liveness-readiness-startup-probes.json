@@ -1,0 +1,787 @@
+{
+  "url": "https://v1-33.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+  "title": "Configure Liveness, Readiness and Startup Probes",
+  "sections": [
+    {
+      "heading": "Configure Liveness, Readiness and Startup Probes",
+      "level": 1,
+      "anchor": "",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "This page shows how to configure liveness, readiness and startup probes for containers.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For more information about probes, see Liveness, Readiness and Startup Probes",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The kubelet uses\nliveness probes to know when to restart a container. For example, liveness\nprobes could catch a deadlock, where an application is running, but unable to\nmake progress. Restarting a container in such a state can help to make the\napplication more available despite bugs.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "A common pattern for liveness probes is to use the same low-cost HTTP endpoint\nas for readiness probes, but with a higher failureThreshold. This ensures that the pod\nis observed as not-ready for some period of time before it is hard killed.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The kubelet uses readiness probes to know when a container is ready to start\naccepting traffic. One use of this signal is to control which Pods are used as\nbackends for Services. A Pod is considered ready when its `Ready` condition\nis true. When a Pod is not ready, it is removed from Service load balancers.\nA Pod's `Ready` condition is false when its Node's `Ready` condition is not true,\nwhen one of the Pod's `readinessGates` is false, or when at least one of its containers\nis not ready.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The kubelet uses startup probes to know when a container application has started.\nIf such a probe is configured, liveness and readiness probes do not start until\nit succeeds, making sure those probes don't interfere with the application startup.\nThis can be used to adopt liveness checks on slow starting containers, avoiding them\ngetting killed by the kubelet before they are up and running.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Caution: Liveness probes can be a powerful way to recover from application failures, but\nthey should be used with caution. Liveness probes must be configured carefully\nto ensure that they truly indicate unrecoverable application failure, for example a deadlock.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: Incorrect implementation of liveness probes can lead to cascading failures. This results in\nrestarting of container under high load; failed client requests as your application became less\nscalable; and increased workload on remaining pods due to some failed pods.\nUnderstand the difference between readiness and liveness probes and when to apply them for your app.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Before you begin",
+      "level": 2,
+      "anchor": "before-you-begin",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Before you begin"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You need to have a Kubernetes cluster, and the kubectl command-line tool must\nbe configured to communicate with your cluster. It is recommended to run this tutorial on a cluster with at least two nodes that are not acting as control plane hosts. If you do not already have a\ncluster, you can create one by using\nminikube\nor you can use one of these Kubernetes playgrounds:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- iximiuz Labs\n- Killercoda\n- KodeKloud\n- Play with Kubernetes",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Define a liveness command",
+      "level": 2,
+      "anchor": "define-a-liveness-command",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Define a liveness command"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Many applications running for long periods of time eventually transition to\nbroken states, and cannot recover except by being restarted. Kubernetes provides\nliveness probes to detect and remedy such situations.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "In this exercise, you create a Pod that runs a container based on the\n`registry.k8s.io/busybox:1.27.2` image. Here is the configuration file for the Pod:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  labels:\n    test: liveness\n  name: liveness-exec\nspec:\n  containers:\n  - name: liveness\n    image: registry.k8s.io/busybox:1.27.2\n    args:\n    - /bin/sh\n    - -c\n    - touch /tmp/healthy; sleep 30; rm -f /tmp/healthy; sleep 600\n    livenessProbe:\n      exec:\n        command:\n        - cat\n        - /tmp/healthy\n      initialDelaySeconds: 5\n      periodSeconds: 5",
+          "language": "yaml",
+          "caption": "pods/probe/exec-liveness.yaml"
+        },
+        {
+          "type": "text",
+          "text": "In the configuration file, you can see that the Pod has a single `Container`.\nThe `periodSeconds` field specifies that the kubelet should perform a liveness\nprobe every 5 seconds. The `initialDelaySeconds` field tells the kubelet that it\nshould wait 5 seconds before performing the first probe. To perform a probe, the\nkubelet executes the command `cat /tmp/healthy` in the target container. If the\ncommand succeeds, it returns 0, and the kubelet considers the container to be alive and\nhealthy. If the command returns a non-zero value, the kubelet kills the container\nand restarts it.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "When the container starts, it executes this command:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "/bin/sh -c \"touch /tmp/healthy; sleep 30; rm -f /tmp/healthy; sleep 600\"",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For the first 30 seconds of the container's life, there is a `/tmp/healthy` file.\nSo during the first 30 seconds, the command `cat /tmp/healthy` returns a success\ncode. After 30 seconds, `cat /tmp/healthy` returns a failure code.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Create the Pod:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl apply -f https://k8s.io/examples/pods/probe/exec-liveness.yaml",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Within 30 seconds, view the Pod events:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl describe pod liveness-exec",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The output indicates that no liveness probes have failed yet:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "Type    Reason     Age   From               Message\n----    ------     ----  ----               -------\nNormal  Scheduled  11s   default-scheduler  Successfully assigned default/liveness-exec to node01\nNormal  Pulling    9s    kubelet, node01    Pulling image \"registry.k8s.io/busybox:1.27.2\"\nNormal  Pulled     7s    kubelet, node01    Successfully pulled image \"registry.k8s.io/busybox:1.27.2\"\nNormal  Created    7s    kubelet, node01    Created container liveness\nNormal  Started    7s    kubelet, node01    Started container liveness",
+          "language": "none",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "After 35 seconds, view the Pod events again:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl describe pod liveness-exec",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "At the bottom of the output, there are messages indicating that the liveness\nprobes have failed, and the failed containers have been killed and recreated.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "Type     Reason     Age                From               Message\n----     ------     ----               ----               -------\nNormal   Scheduled  57s                default-scheduler  Successfully assigned default/liveness-exec to node01\nNormal   Pulling    55s                kubelet, node01    Pulling image \"registry.k8s.io/busybox:1.27.2\"\nNormal   Pulled     53s                kubelet, node01    Successfully pulled image \"registry.k8s.io/busybox:1.27.2\"\nNormal   Created    53s                kubelet, node01    Created container liveness\nNormal   Started    53s                kubelet, node01    Started container liveness\nWarning  Unhealthy  10s (x3 over 20s)  kubelet, node01    Liveness probe failed: cat: can't open '/tmp/healthy': No such file or directory\nNormal   Killing    10s                kubelet, node01    Container liveness failed liveness probe, will be restarted",
+          "language": "none",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Wait another 30 seconds, and verify that the container has been restarted:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl get pod liveness-exec",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The output shows that `RESTARTS` has been incremented. Note that the `RESTARTS` counter\nincrements as soon as a failed container comes back to the running state:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "NAME            READY     STATUS    RESTARTS   AGE\nliveness-exec   1/1       Running   1          1m",
+          "language": "none",
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Define a liveness HTTP request",
+      "level": 2,
+      "anchor": "define-a-liveness-http-request",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Define a liveness HTTP request"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Another kind of liveness probe uses an HTTP GET request. Here is the configuration\nfile for a Pod that runs a container based on the `registry.k8s.io/e2e-test-images/agnhost` image.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  labels:\n    test: liveness\n  name: liveness-http\nspec:\n  containers:\n  - name: liveness\n    image: registry.k8s.io/e2e-test-images/agnhost:2.40\n    args:\n    - liveness\n    livenessProbe:\n      httpGet:\n        path: /healthz\n        port: 8080\n        httpHeaders:\n        - name: Custom-Header\n          value: Awesome\n      initialDelaySeconds: 3\n      periodSeconds: 3",
+          "language": "yaml",
+          "caption": "pods/probe/http-liveness.yaml"
+        },
+        {
+          "type": "text",
+          "text": "In the configuration file, you can see that the Pod has a single container.\nThe `periodSeconds` field specifies that the kubelet should perform a liveness\nprobe every 3 seconds. The `initialDelaySeconds` field tells the kubelet that it\nshould wait 3 seconds before performing the first probe. To perform a probe, the\nkubelet sends an HTTP GET request to the server that is running in the container\nand listening on port 8080. If the handler for the server's `/healthz` path\nreturns a success code, the kubelet considers the container to be alive and\nhealthy. If the handler returns a failure code, the kubelet kills the container\nand restarts it.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Any code greater than or equal to 200 and less than 400 indicates success. Any\nother code indicates failure.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "You can see the source code for the server in\nserver.go.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For the first 10 seconds that the container is alive, the `/healthz` handler\nreturns a status of 200. After that, the handler returns a status of 500.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "http.HandleFunc(\"/healthz\", func(w http.ResponseWriter, r *http.Request) {\n    duration := time.Now().Sub(started)\n    if duration.Seconds() > 10 {\n        w.WriteHeader(500)\n        w.Write([]byte(fmt.Sprintf(\"error: %v\", duration.Seconds())))\n    } else {\n        w.WriteHeader(200)\n        w.Write([]byte(\"ok\"))\n    }\n})",
+          "language": "go",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "The kubelet starts performing health checks 3 seconds after the container starts.\nSo the first couple of health checks will succeed. But after 10 seconds, the health\nchecks will fail, and the kubelet will kill and restart the container.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "To try the HTTP liveness check, create a Pod:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl apply -f https://k8s.io/examples/pods/probe/http-liveness.yaml",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "After 10 seconds, view Pod events to verify that liveness probes have failed and\nthe container has been restarted:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl describe pod liveness-http",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "In releases after v1.13, local HTTP proxy environment variable settings do not\naffect the HTTP liveness probe.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Define a TCP liveness probe",
+      "level": 2,
+      "anchor": "define-a-tcp-liveness-probe",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Define a TCP liveness probe"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "A third type of liveness probe uses a TCP socket. With this configuration, the\nkubelet will attempt to open a socket to your container on the specified port.\nIf it can establish a connection, the container is considered healthy, if it\ncan't it is considered a failure.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: goproxy\n  labels:\n    app: goproxy\nspec:\n  containers:\n  - name: goproxy\n    image: registry.k8s.io/goproxy:0.1\n    ports:\n    - containerPort: 8080\n    readinessProbe:\n      tcpSocket:\n        port: 8080\n      initialDelaySeconds: 15\n      periodSeconds: 10\n    livenessProbe:\n      tcpSocket:\n        port: 8080\n      initialDelaySeconds: 15\n      periodSeconds: 10",
+          "language": "yaml",
+          "caption": "pods/probe/tcp-liveness-readiness.yaml"
+        },
+        {
+          "type": "text",
+          "text": "As you can see, configuration for a TCP check is quite similar to an HTTP check.\nThis example uses both readiness and liveness probes. The kubelet will run the\nfirst liveness probe 15 seconds after the container starts. This will attempt to\nconnect to the `goproxy` container on port 8080. If the liveness probe fails,\nthe container will be restarted. The kubelet will continue to run this check\nevery 10 seconds.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "In addition to the liveness probe, this configuration includes a readiness\nprobe. The kubelet will run the first readiness probe 15 seconds after the\ncontainer starts. Similar to the liveness probe, this will attempt to connect to\nthe `goproxy` container on port 8080. If the probe succeeds, the Pod will be\nmarked as ready and will receive traffic from services. If the readiness probe\nfails, the pod will be marked unready and will not receive traffic from any\nservices.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "To try the TCP liveness check, create a Pod:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl apply -f https://k8s.io/examples/pods/probe/tcp-liveness-readiness.yaml",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "After 15 seconds, view Pod events to verify that liveness probes:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl describe pod goproxy",
+          "language": "shell",
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Define a gRPC liveness probe",
+      "level": 2,
+      "anchor": "define-a-grpc-liveness-probe",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Define a gRPC liveness probe"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.27 [stable]`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "If your application implements the\ngRPC Health Checking Protocol,\nthis example shows how to configure Kubernetes to use it for application liveness checks.\nSimilarly you can configure readiness and startup probes.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Here is an example manifest:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: etcd-with-grpc\nspec:\n  containers:\n  - name: etcd\n    image: registry.k8s.io/etcd:3.5.1-0\n    command: [ \"/usr/local/bin/etcd\", \"--data-dir\",  \"/var/lib/etcd\", \"--listen-client-urls\", \"http://0.0.0.0:2379\", \"--advertise-client-urls\", \"http://127.0.0.1:2379\", \"--log-level\", \"debug\"]\n    ports:\n    - containerPort: 2379\n    livenessProbe:\n      grpc:\n        port: 2379\n      initialDelaySeconds: 10",
+          "language": "yaml",
+          "caption": "pods/probe/grpc-liveness.yaml"
+        },
+        {
+          "type": "text",
+          "text": "To use a gRPC probe, `port` must be configured. If you want to distinguish probes of different types\nand probes for different features you can use the `service` field.\nYou can set `service` to the value `liveness` and make your gRPC Health Checking endpoint\nrespond to this request differently than when you set `service` set to `readiness`.\nThis lets you use the same endpoint for different kinds of container health check\nrather than listening on two different ports.\nIf you want to specify your own custom service name and also specify a probe type,\nthe Kubernetes project recommends that you use a name that concatenates\nthose. For example: `myservice-liveness` (using `-` as a separator).",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: Unlike HTTP or TCP probes, you cannot specify the health check port by name, and you\ncannot configure a custom hostname.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Configuration problems (for example: incorrect port or service, unimplemented health checking protocol)\nare considered a probe failure, similar to HTTP and TCP probes.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "To try the gRPC liveness check, create a Pod using the command below.\nIn the example below, the etcd pod is configured to use gRPC liveness probe.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl apply -f https://k8s.io/examples/pods/probe/grpc-liveness.yaml",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "After 15 seconds, view Pod events to verify that the liveness check has not failed:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "kubectl describe pod etcd-with-grpc",
+          "language": "shell",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "When using a gRPC probe, there are some technical details to be aware of:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- The probes run against the pod IP address or its hostname. Be sure to configure your gRPC endpoint to listen on the Pod's IP address.\n- The probes do not support any authentication parameters (like `-tls`).\n- There are no error codes for built-in probes. All errors are considered as probe failures.\n- If `ExecProbeTimeout` feature gate is set to `false`, grpc-health-probe does not respect the `timeoutSeconds` setting (which defaults to 1s), while built-in probe would fail on timeout.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Use a named port",
+      "level": 2,
+      "anchor": "use-a-named-port",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Use a named port"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "You can use a named `port`\nfor HTTP and TCP probes. gRPC probes do not support named ports.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "ports:\n- name: liveness-port\n  containerPort: 8080\n\nlivenessProbe:\n  httpGet:\n    path: /healthz\n    port: liveness-port",
+          "language": "yaml",
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Protect slow starting containers with startup probes",
+      "level": 2,
+      "anchor": "define-startup-probes",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Protect slow starting containers with startup probes"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Sometimes, you have to deal with applications that require additional startup\ntime on their first initialization. In such cases, it can be tricky to set up\nliveness probe parameters without compromising the fast response to deadlocks\nthat motivated such a probe. The solution is to set up a startup probe with the\nsame command, HTTP or TCP check, with a `failureThreshold * periodSeconds` long\nenough to cover the worst case startup time.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "So, the previous example would become:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "ports:\n- name: liveness-port\n  containerPort: 8080\n\nlivenessProbe:\n  httpGet:\n    path: /healthz\n    port: liveness-port\n  failureThreshold: 1\n  periodSeconds: 10\n\nstartupProbe:\n  httpGet:\n    path: /healthz\n    port: liveness-port\n  failureThreshold: 30\n  periodSeconds: 10",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Thanks to the startup probe, the application will have a maximum of 5 minutes\n(30 * 10 = 300s) to finish its startup.\nOnce the startup probe has succeeded once, the liveness probe takes over to\nprovide a fast response to container deadlocks.\nIf the startup probe never succeeds, the container is killed after 300s and\nsubject to the pod's `restartPolicy`.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Define readiness probes",
+      "level": 2,
+      "anchor": "define-readiness-probes",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Define readiness probes"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Sometimes, applications are temporarily unable to serve traffic.\nFor example, an application might need to load large data or configuration\nfiles during startup, or depend on external services after startup.\nIn such cases, you don't want to kill the application,\nbut you don't want to send it requests either. Kubernetes provides\nreadiness probes to detect and mitigate these situations. A pod with containers\nreporting that they are not ready does not receive traffic through Kubernetes\nServices.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: Readiness probes runs on the container during its whole lifecycle.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Caution: The readiness and liveness probes do not depend on each other to succeed.\nIf you want to wait before executing a readiness probe, you should use\n`initialDelaySeconds` or a `startupProbe`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Readiness probes are configured similarly to liveness probes. The only difference\nis that you use the `readinessProbe` field instead of the `livenessProbe` field.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "readinessProbe:\n  exec:\n    command:\n    - cat\n    - /tmp/healthy\n  initialDelaySeconds: 5\n  periodSeconds: 5",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Configuration for HTTP and TCP readiness probes also remains identical to\nliveness probes.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Readiness and liveness probes can be used in parallel for the same container.\nUsing both can ensure that traffic does not reach a container that is not ready\nfor it, and that containers are restarted when they fail.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Configure Probes",
+      "level": 2,
+      "anchor": "configure-probes",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Configure Probes"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Probes\nhave a number of fields that you can use to more precisely control the behavior of startup,\nliveness and readiness checks:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- `initialDelaySeconds`: Number of seconds after the container has started before startup, liveness or readiness probes are initiated. If a startup probe is defined, liveness and readiness probe delays do not begin until the startup probe has succeeded. If the value of `periodSeconds` is greater than `initialDelaySeconds` then the `initialDelaySeconds` will be ignored. Defaults to 0 seconds. Minimum value is 0.\n- `periodSeconds`: How often (in seconds) to perform the probe. Default to 10 seconds. The minimum value is 1. While a container is not Ready, the `ReadinessProbe` may be executed at times other than the configured `periodSeconds` interval. This is to make the Pod ready faster.\n- `timeoutSeconds`: Number of seconds after which the probe times out. Defaults to 1 second. Minimum value is 1.\n- `successThreshold`: Minimum consecutive successes for the probe to be considered successful after having failed. Defaults to 1. Must be 1 for liveness and startup Probes. Minimum value is 1.\n- `failureThreshold`: After a probe fails `failureThreshold` times in a row, Kubernetes considers that the overall check has failed: the container is not ready/healthy/live. Defaults to 3. Minimum value is 1. For the case of a startup or liveness probe, if at least `failureThreshold` probes have failed, Kubernetes treats the container as unhealthy and triggers a restart for that specific container. The kubelet honors the setting of `terminationGracePeriodSeconds` for that container. For a failed readiness probe, the kubelet continues running the container that failed checks, and also continues to run more probes; because the check failed, the kubelet sets the `Ready` condition on the Pod to `false`.\n- `terminationGracePeriodSeconds`: configure a grace period for the kubelet to wait between triggering a shut down of the failed container, and then forcing the container runtime to stop that container. The default is to inherit the Pod-level value for `terminationGracePeriodSeconds` (30 seconds if not specified), and the minimum value is 1. See probe-level `terminationGracePeriodSeconds` for more detail.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Caution: Incorrect implementation of readiness probes may result in an ever growing number\nof processes in the container, and resource starvation if this is left unchecked.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "HTTP probes",
+      "level": 3,
+      "anchor": "http-probes",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Configure Probes",
+        "HTTP probes"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "HTTP probes\nhave additional fields that can be set on `httpGet`:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- `host`: Host name to connect to, defaults to the pod IP. You probably want to set \"Host\" in `httpHeaders` instead.\n- `scheme`: Scheme to use for connecting to the host (HTTP or HTTPS). Defaults to \"HTTP\".\n- `path`: Path to access on the HTTP server. Defaults to \"/\".\n- `httpHeaders`: Custom headers to set in the request. HTTP allows repeated headers.\n- `port`: Name or number of the port to access on the container. Number must be in the range 1 to 65535.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For an HTTP probe, the kubelet sends an HTTP request to the specified port and\npath to perform the check. The kubelet sends the probe to the Pod's IP address,\nunless the address is overridden by the optional `host` field in `httpGet`. If\n`scheme` field is set to `HTTPS`, the kubelet sends an HTTPS request skipping the\ncertificate verification. In most scenarios, you do not want to set the `host` field.\nHere's one scenario where you would set it. Suppose the container listens on 127.0.0.1\nand the Pod's `hostNetwork` field is true. Then `host`, under `httpGet`, should be set\nto 127.0.0.1. If your pod relies on virtual hosts, which is probably the more common\ncase, you should not use `host`, but rather set the `Host` header in `httpHeaders`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For an HTTP probe, the kubelet sends two request headers in addition to the mandatory `Host` header:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- `User-Agent`: The default value is `kube-probe/1.33`, where `1.33` is the version of the kubelet.\n- `Accept`: The default value is `*/*`.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "You can override the default headers by defining `httpHeaders` for the probe.\nFor example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "livenessProbe:\n  httpGet:\n    httpHeaders:\n      - name: Accept\n        value: application/json\n\nstartupProbe:\n  httpGet:\n    httpHeaders:\n      - name: User-Agent\n        value: MyUserAgent",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "You can also remove these two headers by defining them with an empty value.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "livenessProbe:\n  httpGet:\n    httpHeaders:\n      - name: Accept\n        value: \"\"\n\nstartupProbe:\n  httpGet:\n    httpHeaders:\n      - name: User-Agent\n        value: \"\"",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "note",
+          "text": "Note: When the kubelet probes a Pod using HTTP, it only follows redirects if the redirect\nis to the same host. If the kubelet receives 11 or more redirects during probing, the probe is considered successful\nand a related Event is created:\nIf the kubelet receives a redirect where the hostname is different from the request, the outcome of the probe is treated as successful and kubelet creates an event to report the redirect failure.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "Events:\n  Type     Reason        Age                     From               Message\n  ----     ------        ----                    ----               -------\n  Normal   Scheduled     29m                     default-scheduler  Successfully assigned default/httpbin-7b8bc9cb85-bjzwn to daocloud\n  Normal   Pulling       29m                     kubelet            Pulling image \"docker.io/kennethreitz/httpbin\"\n  Normal   Pulled        24m                     kubelet            Successfully pulled image \"docker.io/kennethreitz/httpbin\" in 5m12.402735213s\n  Normal   Created       24m                     kubelet            Created container httpbin\n  Normal   Started       24m                     kubelet            Started container httpbin\n Warning  ProbeWarning  4m11s (x1197 over 24m)  kubelet            Readiness probe warning: Probe terminated redirects",
+          "language": "none",
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "TCP probes",
+      "level": 3,
+      "anchor": "tcp-probes",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Configure Probes",
+        "TCP probes"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "For a TCP probe, the kubelet makes the probe connection at the node, not in the Pod, which\nmeans that you can not use a service name in the `host` parameter since the kubelet is unable\nto resolve it.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "Probe-level terminationGracePeriodSeconds",
+      "level": 3,
+      "anchor": "probe-level-terminationgraceperiodseconds",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "Configure Probes",
+        "Probe-level terminationGracePeriodSeconds"
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "FEATURE STATE:`Kubernetes v1.28 [stable]`",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "In 1.25 and above, users can specify a probe-level `terminationGracePeriodSeconds`\nas part of the probe specification. When both a pod- and probe-level\n`terminationGracePeriodSeconds` are set, the kubelet will use the probe-level value.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "When setting the `terminationGracePeriodSeconds`, please note the following:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- The kubelet always honors the probe-level `terminationGracePeriodSeconds` field if it is present on a Pod.\n- If you have existing Pods where the `terminationGracePeriodSeconds` field is set and you no longer wish to use per-probe termination grace periods, you must delete those existing Pods.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "For example:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "code",
+          "text": "spec:\n  terminationGracePeriodSeconds: 3600  # pod-level\n  containers:\n  - name: test\n    image: ...\n\n    ports:\n    - name: liveness-port\n      containerPort: 8080\n\n    livenessProbe:\n      httpGet:\n        path: /healthz\n        port: liveness-port\n      failureThreshold: 1\n      periodSeconds: 60\n      # Override pod-level terminationGracePeriodSeconds #\n      terminationGracePeriodSeconds: 60",
+          "language": "yaml",
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "Probe-level `terminationGracePeriodSeconds` cannot be set for readiness probes.\nIt will be rejected by the API server.",
+          "language": null,
+          "caption": null
+        }
+      ]
+    },
+    {
+      "heading": "What's next",
+      "level": 2,
+      "anchor": "what-s-next",
+      "path": [
+        "Configure Liveness, Readiness and Startup Probes",
+        "What's next"
+      ],
+      "blocks": [
+        {
+          "type": "list",
+          "text": "- Learn more about Container Probes.",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "text",
+          "text": "You can also read the API references for:",
+          "language": null,
+          "caption": null
+        },
+        {
+          "type": "list",
+          "text": "- Pod, and specifically:\n  - container(s)\n  - probe(s)",
+          "language": null,
+          "caption": null
+        }
+      ]
+    }
+  ],
+  "content_hash": "aea0821bc4d211dcdd4cd85a741b8a3cbe3e4e6b177dcae6f0b01d88a290dd0e"
+}

@@ -1,0 +1,108 @@
+{
+  "started_at": "2026-12-04T12:34:33.880392+00:00",
+  "input_count": 13,
+  "scraped": 11,
+  "duplicates_skipped": 1,
+  "failed_count": 1,
+  "pages": [
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/workloads/",
+      "title": "Workloads",
+      "fetch_status": "cached",
+      "sections": 2,
+      "code_blocks": 0,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-workloads.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/workloads/pods/",
+      "title": "Pods",
+      "fetch_status": "cached",
+      "sections": 21,
+      "code_blocks": 3,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-workloads-pods.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/workloads/controllers/",
+      "title": "Workload Management",
+      "fetch_status": "cached",
+      "sections": 1,
+      "code_blocks": 0,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-workloads-controllers.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "title": "Deployments",
+      "fetch_status": "cached",
+      "sections": 35,
+      "code_blocks": 96,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-workloads-controllers-deployment.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/services-networking/",
+      "title": "Services, Load Balancing, and Networking",
+      "fetch_status": "cached",
+      "sections": 13,
+      "code_blocks": 0,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-services-networking.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/services-networking/service/",
+      "title": "Service",
+      "fetch_status": "cached",
+      "sections": 41,
+      "code_blocks": 19,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-services-networking-service.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+      "title": "Liveness, Readiness, and Startup Probes",
+      "fetch_status": "cached",
+      "sections": 4,
+      "code_blocks": 0,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-configuration-liveness-readiness-startup-probes.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/configuration/configmap/",
+      "title": "ConfigMaps",
+      "fetch_status": "cached",
+      "sections": 10,
+      "code_blocks": 11,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-configuration-configmap.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/configuration/secret/",
+      "title": "Secrets",
+      "fetch_status": "cached",
+      "sections": 31,
+      "code_blocks": 16,
+      "file": "v1-33-docs-kubernetes-io-docs-concepts-configuration-secret.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/tasks/configmap-secret/",
+      "title": "Managing Secrets",
+      "fetch_status": "cached",
+      "sections": 4,
+      "code_blocks": 0,
+      "file": "v1-33-docs-kubernetes-io-docs-tasks-configmap-secret.json"
+    },
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "title": "Configure Liveness, Readiness and Startup Probes",
+      "fetch_status": "cached",
+      "sections": 14,
+      "code_blocks": 26,
+      "file": "v1-33-docs-kubernetes-io-docs-tasks-configure-pod-container-configure-liveness-readiness-startup-probes.json"
+    }
+  ],
+  "duplicates": {
+    "https://v1-33.docs.kubernetes.io/docs/concepts/services-networking/service/#defining-a-service": "https://v1-33.docs.kubernetes.io/docs/concepts/services-networking/service/"
+  },
+  "failed": [
+    {
+      "url": "https://v1-33.docs.kubernetes.io/docs/concepts/workloads/pods/does-not-exist/",
+      "status": "not_found",
+      "http_status": 404,
+      "error": "HTTP 404"
+    }
+  ]
+}
